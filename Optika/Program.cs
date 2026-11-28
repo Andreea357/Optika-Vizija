@@ -44,6 +44,15 @@ builder.Services.AddScoped<IAppEmailSender, EmailSender>();
 
 var app = builder.Build();
 
+Func<string?, string> mask = value => string.IsNullOrWhiteSpace(value) ? "PRAZNO" : $"postavljeno({value.Length})";
+app.Logger.LogInformation(
+    "SMTP DIJAGNOSTIKA: Host={Host}, Port={Port}, From={From}, User={User}, Password={Password}",
+    mask(builder.Configuration["Smtp:Host"]),
+    builder.Configuration["Smtp:Port"] ?? "default(587)",
+    mask(builder.Configuration["Smtp:From"]),
+    mask(builder.Configuration["Smtp:User"]),
+    mask(builder.Configuration["Smtp:Password"]));
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);

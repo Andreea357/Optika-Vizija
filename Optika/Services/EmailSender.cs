@@ -31,7 +31,12 @@ public sealed class EmailSender : IAppEmailSender
         if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(from) ||
             string.IsNullOrWhiteSpace(user) || string.IsNullOrWhiteSpace(password))
         {
-            _logger.LogWarning("SMTP nije podešen — email za {Email} nije poslan. Poruka: {Message}", toEmail, message);
+            static string Mask(string? value) => string.IsNullOrWhiteSpace(value) ? "PRAZNO" : $"postavljeno({value.Length})";
+
+            _logger.LogWarning(
+                "SMTP nije podešen — email za {Email} nije poslan. " +
+                "Stanje: Host={Host}, From={From}, User={User}, Password={Password}. Poruka: {Message}",
+                toEmail, Mask(host), Mask(from), Mask(user), Mask(password), message);
             return;
         }
 
