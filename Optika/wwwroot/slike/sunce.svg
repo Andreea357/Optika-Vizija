@@ -6,13 +6,13 @@
     </radialGradient>
   </defs>
   <rect width="400" height="300" fill="url(#bg)"/>
-  <circle cx="332" cy="66" r="36" fill="#e8b94f" opacity=".9"/>
+  <circle cx="332" cy="66" r="36" fill="#6ee7d7" opacity=".9"/>
   <ellipse cx="200" cy="264" rx="128" ry="12" fill="#080d16"/>
   <g fill="#2b3646">
     <rect x="52" y="112" width="130" height="82" rx="22"/>
     <rect x="218" y="112" width="130" height="82" rx="22"/>
   </g>
-  <g fill="none" stroke="#e6c078" stroke-width="11" stroke-linejoin="round">
+  <g fill="none" stroke="#44cfbe" stroke-width="11" stroke-linejoin="round">
     <rect x="48" y="108" width="138" height="90" rx="24"/>
     <rect x="214" y="108" width="138" height="90" rx="24"/>
     <path d="M186 132 Q200 122 214 132"/>
