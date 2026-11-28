@@ -53,3 +53,21 @@ user.email = stevanovicandrea998@gmail.com
 ```
 
 Globalni profil na mašini nije mijenjan.
+
+## Deploy na Railway
+
+Repo sadrži `Dockerfile`, pa Railway koristi Docker build (ne automatsku detekciju rješenja).
+
+1. Novi projekat → **Deploy from GitHub repo** → `Andreea357/Optika-Vizija`.
+2. U *Variables* obavezno dodaj:
+
+```text
+Admin__Password=tvoja-jaka-lozinka
+```
+
+3. U *Settings → Volumes* dodaj volumen mountovan na `/data` da baza `vizija.db` ostane sačuvana pri redeployu.
+4. U *Settings → Domains* generiši `*.railway.app` domen ili poveži svoj.
+
+Ako ne dodaš volumen, baza radi ali se briše pri svakom novom deployu. Slike uploadovane preko admin panela čuvaju se u `wwwroot/slike` unutar kontejnera i takođe se brišu pri redeployu, osim ako se taj folder takođe ne mountuje na volumen.
+
+Lokalno se i dalje koristi `Optika.sln` / `Optika/Optika.csproj`; stari `.slnx` je uklonjen jer ga .NET 8 SDK ne podržava.
