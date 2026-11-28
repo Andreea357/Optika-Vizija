@@ -65,6 +65,12 @@ app.Logger.LogInformation(
     envKeys.Count,
     string.Join(", ", relevantKeys));
 
+app.Logger.LogInformation(
+    "RAILWAY KONTEKST: project={Project}, service={Service}, environment={Environment}",
+    Environment.GetEnvironmentVariable("RAILWAY_PROJECT_NAME"),
+    Environment.GetEnvironmentVariable("RAILWAY_SERVICE_NAME"),
+    Environment.GetEnvironmentVariable("RAILWAY_ENVIRONMENT_NAME"));
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
