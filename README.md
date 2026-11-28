@@ -34,6 +34,23 @@ dotnet run --project Optika/Optika.csproj
 
 Admin email se mijenja u `appsettings.json` (`Admin:Email`).
 
+## Potvrda emaila pri registraciji
+
+Kupac se registruje Email adresom, dobija 6-cifreni kod i tek nakon unosa koda može da se prijavi. Kod se ne čuva u bazi — generiše se ugrađenim Identity TOTP providerom vezanim za korisnikov sigurnosni pečat i važi nekoliko minuta. Na stranici `/potvrda` može se zatražiti novi kod.
+
+Bez SMTP podešavanja kod se ne šalje, već se ispisuje u konzolu (`SMTP nije podešen ... kod ...`). Za stvarno slanje emaila postavi varijable okruženja (npr. u Railway → Variables):
+
+```text
+Smtp__Host=smtp.gmail.com
+Smtp__Port=587
+Smtp__User=tvoj-mail@gmail.com
+Smtp__Password=app-lozinka
+Smtp__From=tvoj-mail@gmail.com
+Smtp__DisplayName=Optika Vizija
+```
+
+Za Gmail koristi *App password*, ne običnu lozinku naloga.
+
 ## Podešavanja
 
 - `Shipping:Cost` u `appsettings.json` — fiksna tarifa dostave (podrazumijevano `10.00 KM`).

@@ -1,0 +1,53 @@
+@page "/potvrda"
+@inject AntiforgeryStateProvider Antiforgery
+
+<PageTitle>Potvrda emaila - Optika Vizija</PageTitle>
+
+<section class="container auth-section">
+    <div class="auth-card">
+        <span class="eyebrow">POTVRDA NALOGA</span>
+        <h1>Potvrdite email</h1>
+        <p>Na adresu <strong>@Email</strong> poslali smo 6-cifreni kod. Unesite ga da biste aktivirali nalog.</p>
+
+        @if (Sent)
+        {
+            <div class="alert alert-success">Kod je poslan. Provjerite inbox (i folder za neželjenu poštu).</div>
+        }
+
+        @if (!string.IsNullOrEmpty(Error))
+        {
+            <div class="alert alert-error">@Error</div>
+        }
+
+        <form method="post" action="/auth/confirm">
+            <input type="hidden" name="__RequestVerificationToken" value="@Antiforgery.GetAntiforgeryToken()?.Value" />
+            <input type="hidden" name="email" value="@Email" />
+
+            <label>Kod iz emaila
+                <input class="input" name="code" inputmode="numeric" pattern="[0-9 ]{6,}" maxlength="6"
+                       placeholder="npr. 123456" autocomplete="one-time-code" required />
+            </label>
+
+            <button type="submit" class="btn btn-large btn-block">Potvrdi i prijavi se</button>
+        </form>
+
+        <form method="post" action="/auth/resend" class="resend-form">
+            <input type="hidden" name="__RequestVerificationToken" value="@Antiforgery.GetAntiforgeryToken()?.Value" />
+            <input type="hidden" name="email" value="@Email" />
+            <button type="submit" class="btn btn-ghost btn-block">Pošalji novi kod</button>
+        </form>
+
+        <p class="auth-footer">Pogrešna adresa? <a href="/registracija">Registrujte se ponovo</a></p>
+    </div>
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "email")]
+    private string? Email { get; set; }
+
+    [SupplyParameterFromQuery(Name = "sent")]
+    private bool Sent { get; set; }
+
+    [SupplyParameterFromQuery(Name = "error")]
+    private string? Error { get; set; }
+}

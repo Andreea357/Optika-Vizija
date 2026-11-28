@@ -15,6 +15,7 @@ builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connect
 builder.Services
     .AddIdentity<ApplicationUser, IdentityRole>(options =>
     {
+        // Prijavu ručno kontrolišemo u endpointu: dozvoljena je samo nakon potvrde emaila.
         options.SignIn.RequireConfirmedAccount = false;
         options.Password.RequireDigit = false;
         options.Password.RequireLowercase = false;
@@ -39,6 +40,7 @@ builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddScoped<CatalogService>();
 builder.Services.AddScoped<CartService>();
 builder.Services.AddScoped<OrderService>();
+builder.Services.AddScoped<IAppEmailSender, EmailSender>();
 
 var app = builder.Build();
 
@@ -55,9 +57,12 @@ app.UseAntiforgery();
 
 await DbInitializer.SeedAsync(app.Services, builder.Configuration);
 
-// Prijava i registracija idu kroz obične POST formulacije (ne kroz Blazor krug),
+// Prijava, registracija i potvrda idu kroz obične POST formulacije (ne kroz Blazor krug),
 // jer Identity mora da upiše cookie u HttpContext prije nego što odgovor počne.
-app.MapPost("/auth/login", async (HttpContext context, SignInManager<ApplicationUser> signIn) =>
+app.MapPost("/auth/login", async (
+    HttpContext context,
+    UserManager<ApplicationUser> users,
+    SignInManager<ApplicationUser> signIn) =>
 {
     var form = await context.Request.ReadFormAsync();
     var email = form["email"].ToString();
@@ -65,21 +70,30 @@ app.MapPost("/auth/login", async (HttpContext context, SignInManager<Application
     var rememberMe = form["rememberMe"].ToString() is "true" or "on" or "1";
     var returnUrl = form["returnUrl"].ToString();
 
-    var result = await signIn.PasswordSignInAsync(email, password, rememberMe, lockoutOnFailure: false);
-    if (!result.Succeeded)
+    var user = await users.FindByEmailAsync(email);
+    if (user is null ||
+        !(await signIn.CheckPasswordSignInAsync(user, password, lockoutOnFailure: false)).Succeeded)
     {
         return Results.Redirect(
             $"/prijava?error={Uri.EscapeDataString("Pogrešan email ili lozinka.")}" +
             $"&returnUrl={Uri.EscapeDataString(returnUrl)}");
     }
 
+    if (!await users.IsEmailConfirmedAsync(user))
+    {
+        return Results.Redirect(
+            $"/potvrda?email={Uri.EscapeDataString(email)}" +
+            $"&error={Uri.EscapeDataString("Prvo potvrdite email adresu kodom koji smo vam poslali.")}");
+    }
+
+    await signIn.SignInAsync(user, rememberMe);
     return Results.Redirect(SafeReturnUrl(returnUrl));
 });
 
 app.MapPost("/auth/register", async (
     HttpContext context,
     UserManager<ApplicationUser> users,
-    SignInManager<ApplicationUser> signIn) =>
+    IAppEmailSender emailSender) =>
 {
     var form = await context.Request.ReadFormAsync();
     var email = form["email"].ToString();
@@ -95,6 +109,7 @@ app.MapPost("/auth/register", async (
     {
         UserName = email,
         Email = email,
+        EmailConfirmed = false,
         FullName = form["fullName"].ToString().Trim(),
         PhoneNumber = form["phone"].ToString(),
         City = form["city"].ToString(),
@@ -109,8 +124,59 @@ app.MapPost("/auth/register", async (
     }
 
     await users.AddToRoleAsync(user, "Customer");
+    await SendConfirmationCodeAsync(users, emailSender, user);
+
+    return Results.Redirect($"/potvrda?email={Uri.EscapeDataString(email)}&sent=true");
+});
+
+app.MapPost("/auth/confirm", async (
+    HttpContext context,
+    UserManager<ApplicationUser> users,
+    SignInManager<ApplicationUser> signIn) =>
+{
+    var form = await context.Request.ReadFormAsync();
+    var email = form["email"].ToString();
+    var code = form["code"].ToString().Trim().Replace(" ", "").Replace("-", "");
+
+    var user = await users.FindByEmailAsync(email);
+    if (user is null)
+    {
+        return Results.Redirect("/potvrda?error=" + Uri.EscapeDataString("Korisnik sa tom adresom ne postoji."));
+    }
+
+    var isValid = await users.VerifyUserTokenAsync(user, "Email", "EmailConfirmation", code);
+    if (!isValid)
+    {
+        return Results.Redirect($"/potvrda?email={Uri.EscapeDataString(email)}" +
+            "&error=" + Uri.EscapeDataString("Kod nije ispravan ili je istekao. Pošaljite novi."));
+    }
+
+    if (!await users.IsEmailConfirmedAsync(user))
+    {
+        user.EmailConfirmed = true;
+        await users.UpdateAsync(user);
+    }
+
     await signIn.SignInAsync(user, isPersistent: false);
     return Results.Redirect("/");
+});
+
+app.MapPost("/auth/resend", async (
+    HttpContext context,
+    UserManager<ApplicationUser> users,
+    IAppEmailSender emailSender) =>
+{
+    var form = await context.Request.ReadFormAsync();
+    var email = form["email"].ToString();
+
+    var user = await users.FindByEmailAsync(email);
+    if (user is null || await users.IsEmailConfirmedAsync(user))
+    {
+        return Results.Redirect("/prijava");
+    }
+
+    await SendConfirmationCodeAsync(users, emailSender, user);
+    return Results.Redirect($"/potvrda?email={Uri.EscapeDataString(email)}&sent=true");
 });
 
 app.MapPost("/auth/logout", async (SignInManager<ApplicationUser> signIn) =>
@@ -122,6 +188,25 @@ app.MapPost("/auth/logout", async (SignInManager<ApplicationUser> signIn) =>
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
 app.Run();
+
+static async Task SendConfirmationCodeAsync(
+    UserManager<ApplicationUser> users,
+    IAppEmailSender emailSender,
+    ApplicationUser user)
+{
+    // "Email" provider (dio AddDefaultTokenProviders) pravi 6-cifreni TOTP kod
+    // vezan za sigurnosni pečat korisnika, pa ne treba dodatna tabela u bazi.
+    var code = await users.GenerateUserTokenAsync(user, "Email", "EmailConfirmation");
+    var body =
+        $"Poštovani/a {user.FullName},\n\n" +
+        $"Vaš kod za potvrdu email adrese je: {code}\n\n" +
+        "Unesite kod na stranici za potvrdu i nakon toga se možete prijaviti.\n\n" +
+        "Kod važi nekoliko minuta. Ako istekne, zatražite novi na istoj stranici.\n\n" +
+        "Ako niste tražili potvrdu, zanemarite ovu poruku.\n\n" +
+        "Optika Vizija";
+
+    await emailSender.SendAsync(user.Email!, "Potvrdite email adresu - Optika Vizija", body);
+}
 
 static string SafeReturnUrl(string? url)
 {

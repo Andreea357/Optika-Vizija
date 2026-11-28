@@ -405,6 +405,7 @@ label .input { margin-top: 6px; }
 .auth-card > p { color: var(--muted); font-size: .9rem; }
 .auth-footer { margin-top: 22px; font-size: .9rem; text-align: center; }
 .auth-hint { font-size: .78rem; color: var(--muted); text-align: center; margin-top: 12px; }
+.resend-form { margin-top: 10px; }
 
 /* Admin */
 .admin-nav { background: rgba(10, 15, 26, .72); border-bottom: 1px solid var(--line); backdrop-filter: blur(14px); }

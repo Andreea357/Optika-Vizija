@@ -1,0 +1,61 @@
+#pragma warning disable SYSLIB0013 // SmtpClient je zastario, ali je dovoljan za potvrdu emaila u ovoj aplikaciji.
+using System.Net.Mail;
+
+namespace Optika.Services;
+
+public interface IAppEmailSender
+{
+    Task SendAsync(string toEmail, string subject, string message);
+}
+
+public sealed class EmailSender : IAppEmailSender
+{
+    private readonly IConfiguration _configuration;
+    private readonly ILogger<EmailSender> _logger;
+
+    public EmailSender(IConfiguration configuration, ILogger<EmailSender> logger)
+    {
+        _configuration = configuration;
+        _logger = logger;
+    }
+
+    public async Task SendAsync(string toEmail, string subject, string message)
+    {
+        var host = _configuration["Smtp:Host"];
+        var from = _configuration["Smtp:From"];
+
+        if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(from))
+        {
+            _logger.LogWarning("SMTP nije podešen — email za {Email} nije poslan. Poruka: {Message}", toEmail, message);
+            return;
+        }
+
+        var port = int.TryParse(_configuration["Smtp:Port"], out var parsed) ? parsed : 587;
+        var user = _configuration["Smtp:User"];
+        var password = _configuration["Smtp:Password"];
+        var displayName = _configuration["Smtp:DisplayName"] ?? "Optika Vizija";
+
+        using var client = new SmtpClient(host, port)
+        {
+            EnableSsl = true,
+            DeliveryMethod = SmtpDeliveryMethod.Network
+        };
+
+        if (!string.IsNullOrWhiteSpace(user))
+        {
+            client.Credentials = new System.Net.NetworkCredential(user, password);
+        }
+
+        using var mail = new MailMessage
+        {
+            From = new MailAddress(from, displayName),
+            Subject = subject,
+            Body = message,
+            IsBodyHtml = false
+        };
+        mail.To.Add(toEmail);
+
+        await client.SendMailAsync(mail);
+    }
+}
+#pragma warning restore SYSLIB0013
