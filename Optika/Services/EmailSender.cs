@@ -24,15 +24,17 @@ public sealed class EmailSender : IAppEmailSender
         var host = _configuration["Smtp:Host"];
         var from = _configuration["Smtp:From"];
 
-        if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(from))
+        var port = int.TryParse(_configuration["Smtp:Port"], out var parsed) ? parsed : 587;
+        var user = _configuration["Smtp:User"];
+        var password = _configuration["Smtp:Password"];
+
+        if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(from) ||
+            string.IsNullOrWhiteSpace(user) || string.IsNullOrWhiteSpace(password))
         {
             _logger.LogWarning("SMTP nije podešen — email za {Email} nije poslan. Poruka: {Message}", toEmail, message);
             return;
         }
 
-        var port = int.TryParse(_configuration["Smtp:Port"], out var parsed) ? parsed : 587;
-        var user = _configuration["Smtp:User"];
-        var password = _configuration["Smtp:Password"];
         var displayName = _configuration["Smtp:DisplayName"] ?? "Optika Vizija";
 
         using var client = new SmtpClient(host, port)
