@@ -1,0 +1,58 @@
+@page "/registracija"
+@inject AntiforgeryStateProvider Antiforgery
+
+<PageTitle>Registracija - Optika Vizija</PageTitle>
+
+<section class="container auth-section">
+    <div class="auth-card wide">
+        <span class="eyebrow">NOVI NALOG</span>
+        <h1>Registracija</h1>
+        <p>Napravite nalog da biste lakše poručivali i pratili svoje porudžbine.</p>
+
+        @if (!string.IsNullOrEmpty(Error))
+        {
+            <div class="alert alert-error">@Error</div>
+        }
+
+        <form method="post" action="/auth/register">
+            <input type="hidden" name="__RequestVerificationToken" value="@Antiforgery.GetAntiforgeryToken()?.Value" />
+
+            <label>Ime i prezime
+                <input class="input" name="fullName" placeholder="Vaše ime i prezime" required />
+            </label>
+            <div class="form-row">
+                <label>Email
+                    <input class="input" type="email" name="email" placeholder="ime@primjer.ba" required />
+                </label>
+                <label>Telefon
+                    <input class="input" name="phone" placeholder="06X XXX XXX" />
+                </label>
+            </div>
+            <div class="form-row">
+                <label>Grad
+                    <input class="input" name="city" placeholder="npr. Sarajevo" />
+                </label>
+                <label>Adresa
+                    <input class="input" name="address" placeholder="Ulica i broj" />
+                </label>
+            </div>
+            <div class="form-row">
+                <label>Lozinka
+                    <input class="input" type="password" name="password" placeholder="Minimum 6 znakova" minlength="6" required />
+                </label>
+                <label>Potvrdi lozinku
+                    <input class="input" type="password" name="confirmPassword" required />
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-large btn-block">Kreiraj nalog</button>
+        </form>
+
+        <p class="auth-footer">Već imate nalog? <a href="/prijava">Prijavite se</a></p>
+    </div>
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "error")]
+    private string? Error { get; set; }
+}

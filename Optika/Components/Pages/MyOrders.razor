@@ -1,0 +1,58 @@
+@page "/moji-nalozi"
+@attribute [Authorize]
+@inject OrderService Orders
+@inject AuthenticationStateProvider AuthState
+
+<PageTitle>Moji nalozi - Optika Vizija</PageTitle>
+
+<section class="container page-section">
+    <div class="page-heading">
+        <span class="eyebrow">ISTORIJA</span>
+        <h1>Moji nalozi</h1>
+        <p>Pregledajte status svojih porudžbina.</p>
+    </div>
+
+    @if (orders.Count == 0)
+    {
+        <div class="empty-state">
+            <h2>Nema porudžbina</h2>
+            <p>Kada poručite neki artikal, ovdje će se pojaviti vaša porudžbina.</p>
+            <a class="btn" href="/katalog">Pogledaj katalog</a>
+        </div>
+    }
+    else
+    {
+        <div class="order-list">
+            @foreach (var order in orders)
+            {
+                <a class="order-card" href="/narudzba/@order.Id">
+                    <div>
+                        <strong>@order.OrderNumber</strong>
+                        <span class="order-date">@order.CreatedAt.ToString("dd.MM.yyyy. HH:mm")</span>
+                    </div>
+                    <div>
+                        <span class="status @order.Status.CssClass()">@order.Status.Label()</span>
+                    </div>
+                    <div>
+                        <span class="muted">@order.Items.Count artikala</span>
+                        <strong class="price">@order.Total.ToString("0.00") KM</strong>
+                    </div>
+                </a>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private List<Order> orders = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthState.GetAuthenticationStateAsync();
+        var userId = state.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (userId is not null)
+        {
+            orders = await Orders.GetUserOrdersAsync(userId);
+        }
+    }
+}

@@ -1,0 +1,10 @@
+@inject NavigationManager Nav
+
+@code {
+    protected override void OnInitialized()
+    {
+        var uri = Nav.ToAbsoluteUri(Nav.Uri);
+        var returnUrl = Uri.EscapeDataString(uri.AbsolutePath + uri.Query);
+        Nav.NavigateTo($"/prijava?returnUrl={returnUrl}", forceLoad: true);
+    }
+}

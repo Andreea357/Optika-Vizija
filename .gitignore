@@ -1,0 +1,16 @@
+# Build output
+bin/
+obj/
+
+# Visual Studio cache
+.vs/
+
+# Local database
+*.db
+*.db-shm
+*.db-wal
+
+# User-specific files
+*.user
+*.suo
+.DS_Store

@@ -1,0 +1,53 @@
+@page "/admin"
+@attribute [Authorize(Roles = "Admin")]
+@inject AppDbContext Db
+@inject OrderService Orders
+
+<PageTitle>Admin - Optika Vizija</PageTitle>
+
+<AdminNav />
+
+<section class="container page-section">
+    <div class="page-heading">
+        <span class="eyebrow">ADMIN PANEL</span>
+        <h1>Pregled</h1>
+        <p>Dobro došli, @userName. Ovdje upravljate artiklima i porudžbinama.</p>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card"><span>Nove porudžbine</span><strong>@newOrders</strong><a href="/admin/narudzbe?status=Nova">Pogledaj →</a></div>
+        <div class="stat-card"><span>Ukupno porudžbina</span><strong>@totalOrders</strong><a href="/admin/narudzbe">Sve porudžbine →</a></div>
+        <div class="stat-card"><span>Aktivni artikli</span><strong>@activeProducts</strong><a href="/admin/artikli">Upravljaj →</a></div>
+        <div class="stat-card"><span>Kategorije</span><strong>@categoryCount</strong><a href="/admin/kategorije">Upravljaj →</a></div>
+    </div>
+
+    <div class="admin-quick">
+        <a class="btn" href="/admin/artikli/novi">+ Dodaj artikal</a>
+        <a class="btn btn-outline" href="/admin/narudzbe">Pregled porudžbina</a>
+    </div>
+</section>
+
+@code {
+    private string userName = string.Empty;
+    private int newOrders;
+    private int totalOrders;
+    private int activeProducts;
+    private int categoryCount;
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null)
+        {
+            var state = await AuthState;
+            userName = state.User.Identity?.Name ?? "admin";
+        }
+
+        newOrders = await Orders.CountNewOrdersAsync();
+        totalOrders = await Db.Orders.CountAsync();
+        activeProducts = await Db.Products.CountAsync(p => p.IsActive);
+        categoryCount = await Db.Categories.CountAsync();
+    }
+}

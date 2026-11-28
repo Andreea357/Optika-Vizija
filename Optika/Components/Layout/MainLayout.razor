@@ -1,0 +1,96 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject CartService Cart
+@inject AntiforgeryStateProvider Antiforgery
+
+<div class="site">
+    <header class="site-header">
+        <div class="announcement">Dostava širom Bosne i Hercegovine • Plaćanje pouzećem</div>
+        <nav class="navbar">
+            <div class="container nav-inner">
+                <a class="brand" href="/">
+                    <span class="brand-mark">V</span>
+                    <span class="brand-text">VIZIJA<small>OPTIKA</small></span>
+                </a>
+
+                <button class="nav-toggle" type="button" aria-label="Meni" @onclick="() => menuOpen = !menuOpen">☰</button>
+
+                <div class="nav-links @(menuOpen ? "open" : "")">
+                    <NavLink href="/" Match="NavLinkMatch.All" @onclick="() => menuOpen = false">Početna</NavLink>
+                    <NavLink href="/katalog" @onclick="() => menuOpen = false">Katalog</NavLink>
+                    <NavLink href="/korpa" @onclick="() => menuOpen = false">
+                        Korpa <span class="cart-badge">@cartCount</span>
+                    </NavLink>
+
+                    <AuthorizeView>
+                        <Authorized>
+                            <a href="/moji-nalozi" @onclick="() => menuOpen = false">Moji nalozi</a>
+                            @if (context.User.IsInRole("Admin"))
+                            {
+                                <a href="/admin" @onclick="() => menuOpen = false">Admin</a>
+                            }
+                            <form method="post" action="/auth/logout" class="logout-form">
+                                <input type="hidden" name="__RequestVerificationToken" value="@Antiforgery.GetAntiforgeryToken()?.Value" />
+                                <button type="submit" class="link-button">Odjavi se</button>
+                            </form>
+                        </Authorized>
+                        <NotAuthorized>
+                            <a href="/prijava" @onclick="() => menuOpen = false">Prijava</a>
+                            <a class="btn btn-sm" href="/registracija" @onclick="() => menuOpen = false">Registruj se</a>
+                        </NotAuthorized>
+                    </AuthorizeView>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        @Body
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-grid">
+            <div>
+                <div class="brand footer-brand">
+                    <span class="brand-mark">V</span>
+                    <span class="brand-text">VIZIJA<small>OPTIKA</small></span>
+                </div>
+                <p>Vaš pogled je naša vizija. Kvalitetni okviri i sočiva uz dostavu širom BiH.</p>
+            </div>
+            <div>
+                <h4>Korisno</h4>
+                <a href="/katalog">Katalog</a>
+                <a href="/korpa">Korpa</a>
+                <a href="/moji-nalozi">Moji nalozi</a>
+            </div>
+            <div>
+                <h4>Kontakt</h4>
+                <p>Optika Vizija<br />Bosna i Hercegovina<br />Telefon: +387 XX XXX XXX</p>
+            </div>
+            <div>
+                <h4>Info</h4>
+                <p>Radno vrijeme: Pon–Pet 09–18h<br />Dostava: 10 KM širom BiH<br />Plaćanje: pouzećem</p>
+            </div>
+        </div>
+        <div class="container footer-bottom">© @DateTime.Now.Year Optika Vizija. Sva prava zadržana.</div>
+    </footer>
+</div>
+
+@code {
+    private bool menuOpen;
+    private int cartCount;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Cart.Changed += OnCartChanged;
+        cartCount = await Cart.GetCountAsync();
+    }
+
+    private async void OnCartChanged()
+    {
+        cartCount = await Cart.GetCountAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => Cart.Changed -= OnCartChanged;
+}

@@ -1,0 +1,102 @@
+@page "/korpa"
+@inject CartService CartSvc
+@inject OrderService Orders
+@inject AuthenticationStateProvider AuthState
+
+<PageTitle>Korpa - Optika Vizija</PageTitle>
+
+<section class="container page-section">
+    <div class="page-heading">
+        <span class="eyebrow">VAŠA PORUDŽBINA</span>
+        <h1>Korpa</h1>
+    </div>
+
+    @if (!isAuthenticated)
+    {
+        <div class="empty-state">
+            <h2>Prijavite se da biste vidjeli korpu</h2>
+            <p>Korpa je vezana za vaš nalog. Prijavite se ili napravite novi nalog.</p>
+            <div class="hero-actions">
+                <a class="btn" href="/prijava?returnUrl=/korpa">Prijava</a>
+                <a class="btn btn-outline" href="/registracija">Registruj se</a>
+            </div>
+        </div>
+    }
+    else if (items.Count == 0)
+    {
+        <div class="empty-state">
+            <h2>Korpa je prazna</h2>
+            <p>Dodajte neki artikal iz kataloga i poručite uz dostavu na vašu adresu.</p>
+            <a class="btn" href="/katalog">Pogledaj katalog</a>
+        </div>
+    }
+    else
+    {
+        <div class="cart-layout">
+            <div class="cart-items">
+                @foreach (var item in items)
+                {
+                    <div class="cart-row">
+                        <a href="/artikal/@item.Product.Slug" class="cart-thumb">
+                            <img src="@item.Product.ImageUrl" alt="@item.Product.Name" />
+                        </a>
+                        <div class="cart-info">
+                            <a href="/artikal/@item.Product.Slug" class="cart-name">@item.Product.Name</a>
+                            <span class="product-category">@item.Product.Category.Name</span>
+                            <strong class="price">@item.Product.Price.ToString("0.00") KM</strong>
+                        </div>
+                        <div class="qty-control compact">
+                            <button type="button" @onclick="() => ChangeQuantity(item, item.Quantity - 1)">−</button>
+                            <span>@item.Quantity</span>
+                            <button type="button" @onclick="() => ChangeQuantity(item, item.Quantity + 1)">+</button>
+                        </div>
+                        <strong class="line-total">@((item.Product.Price * item.Quantity).ToString("0.00")) KM</strong>
+                        <button type="button" class="remove-btn" title="Ukloni" @onclick="() => Remove(item)">✕</button>
+                    </div>
+                }
+            </div>
+
+            <aside class="cart-summary">
+                <h3>Rekapitulacija</h3>
+                <div class="summary-line"><span>Artikli (@itemCount)</span><span>@subtotal.ToString("0.00") KM</span></div>
+                <div class="summary-line"><span>Dostava</span><span>@Orders.ShippingCost.ToString("0.00") KM</span></div>
+                <div class="summary-line summary-total"><strong>Ukupno</strong><strong>@((subtotal + Orders.ShippingCost).ToString("0.00")) KM</strong></div>
+                <a class="btn btn-large btn-block" href="/checkout">Nastavi na porudžbinu</a>
+                <p class="summary-note">Plaćanje pouzećem kuriru pri prijemi porudžbine.</p>
+            </aside>
+        </div>
+    }
+</section>
+
+@code {
+    private List<CartItem> items = new();
+    private bool isAuthenticated;
+    private int itemCount;
+    private decimal subtotal;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthState.GetAuthenticationStateAsync();
+        isAuthenticated = state.User.Identity?.IsAuthenticated == true;
+        await RefreshAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        items = await CartSvc.GetItemsAsync();
+        itemCount = items.Sum(i => i.Quantity);
+        subtotal = items.Sum(i => i.Product.Price * i.Quantity);
+    }
+
+    private async Task ChangeQuantity(CartItem item, int quantity)
+    {
+        await CartSvc.SetQuantityAsync(item.Id, quantity);
+        await RefreshAsync();
+    }
+
+    private async Task Remove(CartItem item)
+    {
+        await CartSvc.RemoveAsync(item.Id);
+        await RefreshAsync();
+    }
+}

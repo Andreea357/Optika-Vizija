@@ -1,0 +1,98 @@
+@page "/"
+@inject CatalogService Catalog
+
+<PageTitle>Optika Vizija - Naočare i kontaktna sočiva</PageTitle>
+
+<section class="hero">
+    <div class="container hero-inner">
+        <div class="hero-copy">
+            <span class="eyebrow">OPTIKA VIZIJA</span>
+            <h1>Vizija za<br />svaki pogled.</h1>
+            <p>Odaberite okvir koji odgovara vašem stilu. Poručite online iz udobnosti svog doma, uz dostavu širom Bosne i Hercegovine i plaćanje pouzećem.</p>
+            <div class="hero-actions">
+                <a class="btn" href="/katalog">Pogledaj katalog</a>
+                <a class="btn btn-outline" href="/registracija">Napravi nalog</a>
+            </div>
+        </div>
+        <div class="hero-visual">
+            <img src="/slike/naocare.svg" alt="Naočare Optike Vizija" />
+        </div>
+    </div>
+</section>
+
+<section class="container page-section">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">IZABERI STIL</span>
+            <h2>Kategorije</h2>
+        </div>
+        <a class="text-link" href="/katalog">Svi artikli →</a>
+    </div>
+
+    <div class="category-grid">
+        @foreach (var category in categories)
+        {
+            <a class="category-card" href="/katalog?kategorija=@category.Slug">
+                <img src="/slike/@CategoryImage(category.Slug)" alt="@category.Name" />
+                <h3>@category.Name</h3>
+                <p>@category.Description</p>
+            </a>
+        }
+    </div>
+</section>
+
+<section class="container page-section">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">NAJPOPULARNIJE</span>
+            <h2>Istaknuti artikli</h2>
+        </div>
+        <a class="text-link" href="/katalog">Cijeli katalog →</a>
+    </div>
+
+    <div class="product-grid">
+        @foreach (var product in featured)
+        {
+            <article class="product-card">
+                <a href="/artikal/@product.Slug" class="product-image">
+                    <img src="@product.ImageUrl" alt="@product.Name" />
+                </a>
+                <div class="product-body">
+                    <span class="product-category">@product.Category.Name</span>
+                    <h3><a href="/artikal/@product.Slug">@product.Name</a></h3>
+                    <div class="product-bottom">
+                        <strong class="price">@product.Price.ToString("0.00") KM</strong>
+                        <a class="btn btn-sm" href="/artikal/@product.Slug">Detalji</a>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+</section>
+
+<section class="benefits">
+    <div class="container benefits-grid">
+        <div class="benefit"><span class="benefit-icon">🚚</span><h3>Dostava širom BiH</h3><p>Porudžbina stiže na vašu adresu, gdje god da ste.</p></div>
+        <div class="benefit"><span class="benefit-icon">💵</span><h3>Plaćanje pouzećem</h3><p>Platite kuriru pri prijemi. Bez kartica i bez komplikacija.</p></div>
+        <div class="benefit"><span class="benefit-icon">👓</span><h3>Provjeren kvalitet</h3><p>Pažljivo odabrani okviri, stakla i sočiva za svakodnevno nošenje.</p></div>
+    </div>
+</section>
+
+@code {
+    private List<Category> categories = new();
+    private List<Product> featured = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await Catalog.GetCategoriesAsync();
+        featured = await Catalog.GetFeaturedAsync();
+    }
+
+    private static string CategoryImage(string slug) => slug switch
+    {
+        "naocare" => "naocare.svg",
+        "sunčane-nacare" => "sunce.svg",
+        "kontaktna-sociva" => "kontakt.svg",
+        _ => "dodaci.svg"
+    };
+}

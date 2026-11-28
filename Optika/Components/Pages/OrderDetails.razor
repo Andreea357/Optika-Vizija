@@ -1,0 +1,102 @@
+@page "/narudzba/{Id:int}"
+@attribute [Authorize]
+@inject OrderService Orders
+@inject AuthenticationStateProvider AuthState
+
+<PageTitle>Porudžbina - Optika Vizija</PageTitle>
+
+<section class="container page-section">
+    @if (order is null)
+    {
+        <div class="empty-state">
+            <h1>Porudžbina nije pronađena</h1>
+            <a class="btn" href="/moji-nalozi">Moji nalozi</a>
+        </div>
+    }
+    else if (!canView)
+    {
+        <div class="empty-state">
+            <h1>Pristup nije dozvoljen</h1>
+            <p>Ova porudžbina pripada drugom korisniku.</p>
+            <a class="btn" href="/moji-nalozi">Moji nalozi</a>
+        </div>
+    }
+    else
+    {
+        @if (isNew)
+        {
+            <div class="alert alert-success">
+                <strong>Porudžbina je primljena!</strong> Javljamo vam se telefonom radi potvrde. Plaćanje je pouzećem pri prijemi.
+            </div>
+        }
+
+        <div class="page-heading">
+            <span class="eyebrow">DETALJI PORUDŽBINE</span>
+            <h1>@order.OrderNumber</h1>
+            <p>Porudženo @order.CreatedAt.ToString("dd.MM.yyyy. HH:mm")</p>
+        </div>
+
+        <div class="details-layout">
+            <div class="form-card">
+                <div class="order-status-line">
+                    <span>Status porudžbine</span>
+                    <span class="status @order.Status.CssClass()">@order.Status.Label()</span>
+                </div>
+
+                <h3>Artikli</h3>
+                <div class="order-items">
+                    @foreach (var item in order.Items)
+                    {
+                        <div class="summary-item">
+                            <span>@item.ProductName × @item.Quantity</span>
+                            <span>@item.LineTotal.ToString("0.00") KM</span>
+                        </div>
+                    }
+                </div>
+                <div class="summary-line"><span>Artikli</span><span>@order.Subtotal.ToString("0.00") KM</span></div>
+                <div class="summary-line"><span>Dostava</span><span>@order.ShippingCost.ToString("0.00") KM</span></div>
+                <div class="summary-line summary-total"><strong>Ukupno za plaćanje kuriru</strong><strong>@order.Total.ToString("0.00") KM</strong></div>
+            </div>
+
+            <aside class="form-card">
+                <h3>Adresa dostave</h3>
+                <p><strong>@order.FullName</strong><br />
+                    @order.Address<br />
+                    @order.City<br />
+                    @order.Phone<br />
+                    @order.Email</p>
+                @if (!string.IsNullOrEmpty(order.Note))
+                {
+                    <p><strong>Napomena:</strong> @order.Note</p>
+                }
+                <div class="payment-box small-box">
+                    <strong>Način plaćanja: pouzećem</strong>
+                </div>
+                <a class="text-link" href="/moji-nalozi">← Sve moje porudžbine</a>
+            </aside>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    [SupplyParameterFromQuery(Name = "nova")]
+    private string? IsNew { get; set; }
+
+    private Order? order;
+    private bool canView;
+    private bool isNew;
+
+    protected override async Task OnInitializedAsync()
+    {
+        isNew = IsNew == "1";
+        order = await Orders.GetOrderAsync(Id);
+
+        var state = await AuthState.GetAuthenticationStateAsync();
+        var userId = state.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        canView = order is not null &&
+                  (order.UserId == userId || state.User.IsInRole("Admin"));
+    }
+}

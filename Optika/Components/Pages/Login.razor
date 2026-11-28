@@ -1,0 +1,45 @@
+@page "/prijava"
+@inject AntiforgeryStateProvider Antiforgery
+
+<PageTitle>Prijava - Optika Vizija</PageTitle>
+
+<section class="container auth-section">
+    <div class="auth-card">
+        <span class="eyebrow">DOBRO DOŠLI</span>
+        <h1>Prijava</h1>
+        <p>Prijavite se da biste poručili ili pratili svoju porudžbinu.</p>
+
+        @if (!string.IsNullOrEmpty(Error))
+        {
+            <div class="alert alert-error">@Error</div>
+        }
+
+        <form method="post" action="/auth/login">
+            <input type="hidden" name="__RequestVerificationToken" value="@Antiforgery.GetAntiforgeryToken()?.Value" />
+            <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+
+            <label>Email
+                <input class="input" type="email" name="email" autocomplete="username" required />
+            </label>
+            <label>Lozinka
+                <input class="input" type="password" name="password" autocomplete="current-password" required />
+            </label>
+            <label class="checkbox-line">
+                <input type="checkbox" name="rememberMe" value="true" /> Zapamti me
+            </label>
+
+            <button type="submit" class="btn btn-large btn-block">Prijavi se</button>
+        </form>
+
+        <p class="auth-footer">Nemate nalog? <a href="/registracija">Registrujte se</a></p>
+        <p class="auth-hint">Admin pristup: koristite admin email i lozinku iz podešavanja aplikacije.</p>
+    </div>
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "error")]
+    private string? Error { get; set; }
+
+    [SupplyParameterFromQuery(Name = "returnUrl")]
+    private string? ReturnUrl { get; set; }
+}

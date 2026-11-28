@@ -1,0 +1,107 @@
+@page "/admin/kategorije"
+@attribute [Authorize(Roles = "Admin")]
+@inject AppDbContext Db
+
+<PageTitle>Kategorije - Admin</PageTitle>
+
+<AdminNav />
+
+<section class="container page-section">
+    <div class="page-heading">
+        <span class="eyebrow">UPRAVLJANJE</span>
+        <h1>Kategorije</h1>
+        <p>Izmijenite nazive ili dodajte novu kategoriju. Promjene se snimaju klikom na „Sačuvaj".</p>
+    </div>
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="alert alert-success">@message</div>
+    }
+
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead><tr><th>Naziv</th><th>Opis</th><th>Artikala</th><th>Akcije</th></tr></thead>
+            <tbody>
+                @foreach (var category in categories)
+                {
+                    <tr>
+                        <td><input class="input compact-input" @bind="category.Name" /></td>
+                        <td><input class="input compact-input" @bind="category.Description" /></td>
+                        <td>@category.Products.Count</td>
+                        <td class="table-actions">
+                            <button type="button" class="btn btn-sm" @onclick="() => SaveCategory(category)">Sačuvaj</button>
+                            <button type="button" class="btn btn-sm btn-danger" @onclick="() => DeleteCategory(category)">Obriši</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="form-card add-category">
+        <h3>+ Nova kategorija</h3>
+        <div class="form-row">
+            <label>Naziv
+                <input class="input" @bind="newName" placeholder="npr. Naočare za djecu" />
+            </label>
+            <label>Opis
+                <input class="input" @bind="newDescription" placeholder="Kratak opis kategorije" />
+            </label>
+        </div>
+        <button type="button" class="btn" @onclick="AddCategory">Dodaj kategoriju</button>
+    </div>
+</section>
+
+@code {
+    private List<Category> categories = new();
+    private string newName = string.Empty;
+    private string newDescription = string.Empty;
+    private string? message;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+        => categories = await Db.Categories.Include(c => c.Products).OrderBy(c => c.Name).ToListAsync();
+
+    private async Task SaveCategory(Category category)
+    {
+        category.Slug = SlugHelper.Create(category.Name);
+        await Db.SaveChangesAsync();
+        message = "Kategorija je sačuvana.";
+    }
+
+    private async Task AddCategory()
+    {
+        if (string.IsNullOrWhiteSpace(newName))
+        {
+            message = "Unesite naziv kategorije.";
+            return;
+        }
+
+        Db.Categories.Add(new Category
+        {
+            Name = newName.Trim(),
+            Slug = SlugHelper.Create(newName),
+            Description = string.IsNullOrWhiteSpace(newDescription) ? null : newDescription.Trim()
+        });
+        await Db.SaveChangesAsync();
+        newName = string.Empty;
+        newDescription = string.Empty;
+        message = "Kategorija je dodana.";
+        await LoadAsync();
+    }
+
+    private async Task DeleteCategory(Category category)
+    {
+        if (category.Products.Count > 0)
+        {
+            message = "Kategorija ima artikle i ne može se obrisati. Prvo premjestite artikle.";
+            return;
+        }
+
+        Db.Categories.Remove(category);
+        await Db.SaveChangesAsync();
+        message = "Kategorija je obrisana.";
+        await LoadAsync();
+    }
+}

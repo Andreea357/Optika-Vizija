@@ -1,0 +1,93 @@
+@page "/admin/narudzbe"
+@attribute [Authorize(Roles = "Admin")]
+@inject OrderService OrderSvc
+
+<PageTitle>Porudžbine - Admin</PageTitle>
+
+<AdminNav />
+
+<section class="container page-section">
+    <div class="page-heading with-action">
+        <div>
+            <span class="eyebrow">PORUDŽBINE</span>
+            <h1>Porudžbine</h1>
+        </div>
+        <label class="filter-select">
+            Status
+            <select class="input" value="@filter" @onchange="OnFilterChanged">
+                <option value="">Sve</option>
+                @foreach (OrderStatus status in Enum.GetValues<OrderStatus>())
+                {
+                    <option value="@status">@status.Label()</option>
+                }
+            </select>
+        </label>
+    </div>
+
+    @if (orders.Count == 0)
+    {
+        <div class="empty-state">
+            <h2>Nema porudžbina</h2>
+            <p>Porudžbine kupaca će se pojaviti ovdje.</p>
+        </div>
+    }
+    else
+    {
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead>
+                    <tr><th>Broj</th><th>Datum</th><th>Kupac</th><th>Grad</th><th>Iznos</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var order in orders)
+                    {
+                        <tr>
+                            <td><strong>@order.OrderNumber</strong></td>
+                            <td>@order.CreatedAt.ToString("dd.MM.yyyy. HH:mm")</td>
+                            <td>@order.FullName<br /><span class="muted">@order.Phone</span></td>
+                            <td>@order.City</td>
+                            <td><strong class="price">@order.Total.ToString("0.00") KM</strong></td>
+                            <td><span class="status @order.Status.CssClass()">@order.Status.Label()</span></td>
+                            <td><a class="btn btn-sm" href="/admin/narudzbe/@order.Id">Detalji</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@code {
+    private List<Order> orders = new();
+    private string filter = string.Empty;
+
+    [SupplyParameterFromQuery(Name = "status")]
+    private string? StatusFromQuery { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!string.IsNullOrWhiteSpace(StatusFromQuery) && Enum.TryParse<OrderStatus>(StatusFromQuery, out var parsed))
+        {
+            filter = parsed.ToString();
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task OnFilterChanged(ChangeEventArgs args)
+    {
+        filter = args.Value?.ToString() ?? string.Empty;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        OrderStatus? status = null;
+        if (!string.IsNullOrWhiteSpace(filter) && Enum.TryParse<OrderStatus>(filter, out var parsed))
+        {
+            status = parsed;
+        }
+
+        orders = await OrderSvc.GetAllOrdersAsync(status);
+    }
+}

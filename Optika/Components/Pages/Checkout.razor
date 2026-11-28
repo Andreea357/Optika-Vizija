@@ -1,0 +1,170 @@
+@page "/checkout"
+@using System.ComponentModel.DataAnnotations
+@attribute [Authorize]
+@inject CartService Cart
+@inject OrderService Orders
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthState
+@inject NavigationManager Nav
+
+<PageTitle>Porudžbina - Optika Vizija</PageTitle>
+
+<section class="container page-section">
+    <div class="page-heading">
+        <span class="eyebrow">POSLJEDNJI KORAK</span>
+        <h1>Porudžbina</h1>
+        <p>Unesite adresu na koju želite da primite porudžbinu. Plaćanje je pouzećem.</p>
+    </div>
+
+    @if (loading)
+    {
+        <p>Učitavanje...</p>
+    }
+    else if (itemCount == 0)
+    {
+        <div class="empty-state">
+            <h2>Korpa je prazna</h2>
+            <p>Dodajte artikle prije nego što pošaljete porudžbinu.</p>
+            <a class="btn" href="/katalog">Pogledaj katalog</a>
+        </div>
+    }
+    else
+    {
+        <div class="checkout-layout">
+            <div class="form-card">
+                <h2>Podaci za dostavu</h2>
+                <EditForm Model="model" OnValidSubmit="Submit" FormName="checkout">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary class="alert alert-error" />
+
+                    <div class="form-row">
+                        <label>Ime i prezime
+                            <input class="input" @bind="model.FullName" placeholder="Ime i prezime" />
+                        </label>
+                        <label>Telefon
+                            <input class="input" @bind="model.Phone" placeholder="06X XXX XXX" />
+                        </label>
+                    </div>
+                    <div class="form-row">
+                        <label>Grad
+                            <input class="input" @bind="model.City" placeholder="npr. Sarajevo" />
+                        </label>
+                        <label>Adresa
+                            <input class="input" @bind="model.Address" placeholder="Ulica i broj" />
+                        </label>
+                    </div>
+                    <label>Napomena (opciono)
+                        <textarea class="input" rows="3" @bind="model.Note" placeholder="Napomena za kurira..."></textarea>
+                    </label>
+
+                    <div class="payment-box">
+                        <h3>Način plaćanja</h3>
+                        <div class="payment-option selected">
+                            <span class="radio-dot"></span>
+                            <div><strong>Plaćanje pouzećem</strong><small>Platite kuriru pri prijemi porudžbine</small></div>
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(errorMessage))
+                    {
+                        <div class="alert alert-error">@errorMessage</div>
+                    }
+
+                    <button type="submit" class="btn btn-large btn-block" disabled="@submitting">
+                        @(submitting ? "Slanje..." : "Pošalji porudžbinu")
+                    </button>
+                </EditForm>
+            </div>
+
+            <aside class="cart-summary">
+                <h3>Vaša porudžbina</h3>
+                @foreach (var item in items)
+                {
+                    <div class="summary-item">
+                        <span>@item.Product.Name × @item.Quantity</span>
+                        <span>@((item.Product.Price * item.Quantity).ToString("0.00")) KM</span>
+                    </div>
+                }
+                <div class="summary-line"><span>Artikli</span><span>@subtotal.ToString("0.00") KM</span></div>
+                <div class="summary-line"><span>Dostava</span><span>@Orders.ShippingCost.ToString("0.00") KM</span></div>
+                <div class="summary-line summary-total"><strong>Ukupno</strong><strong>@((subtotal + Orders.ShippingCost).ToString("0.00")) KM</strong></div>
+                <a href="/korpa" class="text-link">← Izmijeni korpu</a>
+            </aside>
+        </div>
+    }
+</section>
+
+@code {
+    private class CheckoutModel
+    {
+        [Required(ErrorMessage = "Unesite ime i prezime.")]
+        public string FullName { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Unesite broj telefona.")]
+        public string Phone { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Unesite grad.")]
+        public string City { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Unesite adresu.")]
+        public string Address { get; set; } = string.Empty;
+
+        public string? Note { get; set; }
+    }
+
+    private readonly CheckoutModel model = new();
+    private List<CartItem> items = new();
+    private bool loading = true;
+    private bool submitting;
+    private string? errorMessage;
+    private int itemCount;
+    private decimal subtotal;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthState.GetAuthenticationStateAsync();
+        var userId = state.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        var user = userId is null ? null : await UserManager.FindByIdAsync(userId);
+        if (user is not null)
+        {
+            model.FullName = user.FullName;
+            model.Phone = user.PhoneNumber ?? string.Empty;
+            model.City = user.City ?? string.Empty;
+            model.Address = user.Address ?? string.Empty;
+        }
+
+        items = await Cart.GetItemsAsync();
+        itemCount = items.Sum(i => i.Quantity);
+        subtotal = items.Sum(i => i.Product.Price * i.Quantity);
+        loading = false;
+    }
+
+    private async Task Submit()
+    {
+        submitting = true;
+        errorMessage = null;
+        try
+        {
+            var state = await AuthState.GetAuthenticationStateAsync();
+            var userId = state.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var user = userId is null ? null : await UserManager.FindByIdAsync(userId);
+            if (user is null)
+            {
+                errorMessage = "Prijavite se ponovo da biste nastavili.";
+                return;
+            }
+
+            var order = await Orders.PlaceOrderAsync(
+                user, model.FullName, model.Phone, model.City, model.Address, model.Note);
+            Nav.NavigateTo($"/narudzba/{order.Id}?nova=1");
+        }
+        catch (Exception ex)
+        {
+            errorMessage = "Greška pri slanju porudžbine: " + ex.Message;
+        }
+        finally
+        {
+            submitting = false;
+        }
+    }
+}

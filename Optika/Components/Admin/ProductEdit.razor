@@ -1,0 +1,166 @@
+@page "/admin/artikli/novi"
+@page "/admin/artikli/{Id:int}"
+@using System.ComponentModel.DataAnnotations
+@attribute [Authorize(Roles = "Admin")]
+@inject AppDbContext Db
+@inject IWebHostEnvironment WebEnv
+@inject NavigationManager Nav
+
+<PageTitle>@(isNew ? "Novi artikal" : "Izmjena artikla") - Admin</PageTitle>
+
+<AdminNav />
+
+<section class="container page-section narrow">
+    <div class="page-heading">
+        <span class="eyebrow">@(isNew ? "NOVI ARTIKAL" : "IZMJENA ARTIKLA")</span>
+        <h1>@(isNew ? "Dodaj artikal" : product.Name)</h1>
+    </div>
+
+    <div class="form-card">
+        <EditForm Model="product" OnValidSubmit="Save" FormName="product-edit">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="alert alert-error" />
+
+            <label>Naziv artikla
+                <input class="input" @bind="product.Name" placeholder="npr. Klasične crne naočare" />
+            </label>
+
+            <div class="form-row">
+                <label>Kategorija
+                    <select class="input" @bind="product.CategoryId">
+                        @foreach (var category in categories)
+                        {
+                            <option value="@category.Id">@category.Name</option>
+                        }
+                    </select>
+                </label>
+                <label>Cijena (KM)
+                    <input class="input" type="number" step="0.01" min="0.01" @bind="product.Price" />
+                </label>
+            </div>
+
+            <label>Opis
+                <textarea class="input" rows="4" @bind="product.Description" placeholder="Kratak opis artikla..."></textarea>
+            </label>
+
+            <div class="form-row">
+                <label>Količina na zalihama
+                    <input class="input" type="number" min="0" @bind="product.Stock" />
+                </label>
+                <label class="checkbox-line">
+                    <input type="checkbox" @bind="product.IsActive" /> Aktivan u katalogu
+                </label>
+            </div>
+
+            <label>Slika artikla
+                <InputFile class="input" OnChange="OnFileSelected" accept="image/png,image/jpeg,image/webp,image/svg+xml" />
+                <small class="field-hint">Max 2 MB. Ako ne odaberete sliku, ostaje dosadašnja.</small>
+            </label>
+
+            @if (!string.IsNullOrEmpty(product.ImageUrl))
+            {
+                <div class="image-preview">
+                    <img src="@product.ImageUrl" alt="Pregled slike" />
+                    <span>@product.ImageUrl</span>
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="alert alert-error">@errorMessage</div>
+            }
+
+            <div class="form-actions">
+                <button type="submit" class="btn" disabled="@saving">@(saving ? "Snimanje..." : "Sačuvaj artikal")</button>
+                <a class="btn btn-outline" href="/admin/artikli">Nazad</a>
+            </div>
+        </EditForm>
+    </div>
+</section>
+
+@code {
+    [Parameter]
+    public int? Id { get; set; }
+
+    private Product product = new();
+    private List<Category> categories = new();
+    private bool isNew => Id is null;
+    private bool saving;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await Db.Categories.OrderBy(c => c.Name).ToListAsync();
+        if (Id.HasValue)
+        {
+            var existing = await Db.Products.FindAsync(Id.Value);
+            if (existing is not null)
+            {
+                product = existing;
+            }
+        }
+        else if (categories.Count > 0)
+        {
+            product.CategoryId = categories.First().Id;
+            product.ImageUrl = "/slike/proizvod.svg";
+        }
+    }
+
+    private async Task OnFileSelected(InputFileChangeEventArgs args)
+    {
+        var file = args.File;
+        if (file is null)
+        {
+            return;
+        }
+
+        var extension = Path.GetExtension(file.Name).ToLowerInvariant();
+        if (extension is not (".png" or ".jpg" or ".jpeg" or ".webp" or ".svg"))
+        {
+            errorMessage = "Podržani formati: PNG, JPG, WEBP i SVG.";
+            return;
+        }
+
+        var folder = Path.Combine(WebEnv.WebRootPath, "slike");
+        Directory.CreateDirectory(folder);
+        var fileName = $"artikal-{Guid.NewGuid():N}{extension}";
+
+        try
+        {
+            await using var stream = File.Create(Path.Combine(folder, fileName));
+            await using var input = file.OpenReadStream(2_000_000);
+            await input.CopyToAsync(stream);
+            product.ImageUrl = "/slike/" + fileName;
+            errorMessage = null;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = "Greška pri uploadu slike: " + ex.Message;
+        }
+    }
+
+    private async Task Save()
+    {
+        saving = true;
+        errorMessage = null;
+
+        product.Slug = SlugHelper.Create(product.Name);
+
+        if (isNew)
+        {
+            product.CreatedAt = DateTime.UtcNow;
+            Db.Products.Add(product);
+        }
+
+        try
+        {
+            await Db.SaveChangesAsync();
+            Nav.NavigateTo("/admin/artikli");
+        }
+        catch (Exception ex)
+        {
+            errorMessage = "Greška pri snimanju: " + ex.Message;
+            saving = false;
+        }
+    }
+}

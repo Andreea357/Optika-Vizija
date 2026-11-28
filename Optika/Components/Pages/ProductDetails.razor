@@ -1,0 +1,93 @@
+@page "/artikal/{Slug}"
+@inject CatalogService Catalog
+@inject CartService Cart
+@inject AuthenticationStateProvider AuthState
+@inject NavigationManager Nav
+
+<PageTitle>@(product?.Name ?? "Artikal") - Optika Vizija</PageTitle>
+
+<section class="container page-section">
+    @if (product is null)
+    {
+        <div class="empty-state">
+            <h1>Artikal nije pronađen</h1>
+            <a class="btn" href="/katalog">Nazad na katalog</a>
+        </div>
+    }
+    else
+    {
+        <nav class="breadcrumbs"><a href="/katalog">Katalog</a> / <a href="/katalog?kategorija=@product.Category.Slug">@product.Category.Name</a> / @product.Name</nav>
+
+        <div class="details-grid">
+            <div class="details-image">
+                <img src="@product.ImageUrl" alt="@product.Name" />
+            </div>
+            <div class="details-info">
+                <span class="product-category">@product.Category.Name</span>
+                <h1>@product.Name</h1>
+                <p class="details-description">@product.Description</p>
+                <div class="details-price">@product.Price.ToString("0.00") KM</div>
+
+                <div class="stock-line">
+                    @if (product.Stock > 0)
+                    {
+                        <span class="in-stock">✓ Na zalihama (@product.Stock kom)</span>
+                    }
+                    else
+                    {
+                        <span class="out-stock">Trenutno nema na zalihama</span>
+                    }
+                </div>
+
+                @if (product.Stock > 0)
+                {
+                    <div class="qty-row">
+                        <label for="qty">Količina</label>
+                        <div class="qty-control">
+                            <button type="button" @onclick="() => quantity = Math.Max(1, quantity - 1)">−</button>
+                            <input id="qty" type="number" min="1" max="@product.Stock" @bind="quantity" />
+                            <button type="button" @onclick="() => quantity = Math.Min(product.Stock, quantity + 1)">+</button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-large" @onclick="AddToCart">Dodaj u korpu</button>
+                }
+
+                <div class="details-perks">
+                    <p>🚚 Dostava 10 KM širom BiH</p>
+                    <p>💵 Plaćanje pouzećem pri prijemi</p>
+                </div>
+            </div>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public string Slug { get; set; } = string.Empty;
+
+    private Product? product;
+    private int quantity = 1;
+
+    protected override async Task OnInitializedAsync()
+    {
+        product = await Catalog.GetBySlugAsync(Slug);
+    }
+
+    private async Task AddToCart()
+    {
+        if (product is null)
+        {
+            return;
+        }
+
+        var state = await AuthState.GetAuthenticationStateAsync();
+        if (state.User.Identity?.IsAuthenticated != true)
+        {
+            Nav.NavigateTo($"/prijava?returnUrl=/artikal/{Slug}", forceLoad: true);
+            return;
+        }
+
+        await Cart.AddAsync(product.Id, quantity);
+        Nav.NavigateTo("/korpa");
+    }
+}

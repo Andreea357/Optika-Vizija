@@ -1,0 +1,101 @@
+@page "/admin/artikli"
+@attribute [Authorize(Roles = "Admin")]
+@inject AppDbContext Db
+@inject NavigationManager Nav
+
+<PageTitle>Artikli - Admin</PageTitle>
+
+<AdminNav />
+
+<section class="container page-section">
+    <div class="page-heading with-action">
+        <div>
+            <span class="eyebrow">UPRAVLJANJE</span>
+            <h1>Artikli</h1>
+        </div>
+        <a class="btn" href="/admin/artikli/novi">+ Dodaj artikal</a>
+    </div>
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="alert alert-success">@message</div>
+    }
+
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr><th>Slika</th><th>Naziv</th><th>Kategorija</th><th>Cijena</th><th>Stanje</th><th>Status</th><th>Akcije</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var product in products)
+                {
+                    <tr>
+                        <td><img src="@product.ImageUrl" class="table-thumb" alt="" /></td>
+                        <td><strong>@product.Name</strong></td>
+                        <td>@product.Category.Name</td>
+                        <td>@product.Price.ToString("0.00") KM</td>
+                        <td>@product.Stock kom</td>
+                        <td>
+                            <span class="status @(product.IsActive ? "status-isporuceno" : "status-otkazano")">
+                                @(product.IsActive ? "Aktivan" : "Arhiviran")
+                            </span>
+                        </td>
+                        <td class="table-actions">
+                            <a class="btn btn-sm btn-outline" href="/admin/artikli/@product.Id">Izmijeni</a>
+                            <button type="button" class="btn btn-sm btn-ghost" @onclick="() => Toggle(product)">
+                                @(product.IsActive ? "Arhiviraj" : "Aktiviraj")
+                            </button>
+                            <button type="button" class="btn btn-sm btn-danger" @onclick="() => Delete(product)">Obriši</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (products.Count == 0)
+    {
+        <div class="empty-state">
+            <h2>Nema artikala</h2>
+            <p>Dodajte prvi artikal u katalog.</p>
+        </div>
+    }
+</section>
+
+@code {
+    private List<Product> products = new();
+    private string? message;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+        => products = await Db.Products.Include(p => p.Category).OrderByDescending(p => p.Id).ToListAsync();
+
+    private async Task Toggle(Product product)
+    {
+        product.IsActive = !product.IsActive;
+        await Db.SaveChangesAsync();
+        message = product.IsActive ? "Artikal je aktiviran." : "Artikal je arhiviran.";
+        await LoadAsync();
+    }
+
+    private async Task Delete(Product product)
+    {
+        var usedInOrders = await Db.OrderItems.AnyAsync(i => i.ProductId == product.Id);
+        if (usedInOrders)
+        {
+            product.IsActive = false;
+            message = "Artikal je korišten u porudžbinama, pa je samo arhiviran.";
+        }
+        else
+        {
+            var inCarts = await Db.CartItems.Where(c => c.ProductId == product.Id).ToListAsync();
+            Db.CartItems.RemoveRange(inCarts);
+            Db.Products.Remove(product);
+            message = "Artikal je obrisan.";
+        }
+
+        await Db.SaveChangesAsync();
+        await LoadAsync();
+    }
+}

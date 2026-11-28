@@ -1,0 +1,100 @@
+@page "/katalog"
+@inject CatalogService CatalogSvc
+
+<PageTitle>Katalog - Optika Vizija</PageTitle>
+
+<section class="container page-section">
+    <div class="page-heading">
+        <span class="eyebrow">NAŠA PONUDA</span>
+        <h1>Katalog</h1>
+        <p>Pronađite artikal koji odgovara vašem stilu. Dostava je 10 KM širom Bosne i Hercegovine.</p>
+    </div>
+
+    <div class="filter-bar">
+        <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input class="input" type="search" placeholder="Pretraži artikle..." value="@search" @oninput="OnSearch" />
+        </div>
+        <div class="chips">
+            <button type="button" class="chip @(selectedCategory is null ? "active" : "")" @onclick="() => SelectCategory(null)">Svi</button>
+            @foreach (var category in categories)
+            {
+                <button type="button" class="chip @(selectedCategory == category.Slug ? "active" : "")" @onclick="() => SelectCategory(category.Slug)">@category.Name</button>
+            }
+        </div>
+    </div>
+
+    @if (products.Count == 0)
+    {
+        <div class="empty-state">
+            <h2>Nema rezultata</h2>
+            <p>Pokušajte sa drugačijom pretragom ili odaberite drugu kategoriju.</p>
+            <button type="button" class="btn" @onclick="Reset">Poništi filtere</button>
+        </div>
+    }
+    else
+    {
+        <p class="result-count">@products.Count artikala</p>
+        <div class="product-grid">
+            @foreach (var product in products)
+            {
+                <article class="product-card">
+                    <a href="/artikal/@product.Slug" class="product-image">
+                        <img src="@product.ImageUrl" alt="@product.Name" />
+                        @if (product.Stock <= 0)
+                        {
+                            <span class="sold-out">Nema na zalihama</span>
+                        }
+                    </a>
+                    <div class="product-body">
+                        <span class="product-category">@product.Category.Name</span>
+                        <h3><a href="/artikal/@product.Slug">@product.Name</a></h3>
+                        <div class="product-bottom">
+                            <strong class="price">@product.Price.ToString("0.00") KM</strong>
+                            <a class="btn btn-sm" href="/artikal/@product.Slug">Detalji</a>
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private List<Category> categories = new();
+    private List<Product> products = new();
+    private string? search;
+    private string? selectedCategory;
+
+    [SupplyParameterFromQuery(Name = "kategorija")]
+    private string? CategoryFromQuery { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await CatalogSvc.GetCategoriesAsync();
+        selectedCategory = CategoryFromQuery;
+        await LoadAsync();
+    }
+
+    private async Task OnSearch(ChangeEventArgs args)
+    {
+        search = args.Value?.ToString();
+        await LoadAsync();
+    }
+
+    private async Task SelectCategory(string? slug)
+    {
+        selectedCategory = slug;
+        await LoadAsync();
+    }
+
+    private async Task Reset()
+    {
+        search = null;
+        selectedCategory = null;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+        => products = await CatalogSvc.GetProductsAsync(selectedCategory, search);
+}

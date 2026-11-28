@@ -1,0 +1,36 @@
+<CascadingAuthenticationState>
+    <Router AppAssembly="typeof(Program).Assembly">
+        <Found Context="routeData">
+            <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
+                <NotAuthorized>
+                    @if (context.User.Identity?.IsAuthenticated == true)
+                    {
+                        <div class="container page-section">
+                            <div class="empty-state">
+                                <h1>Pristup nije dozvoljen</h1>
+                                <p>Nemate pristup ovoj stranici.</p>
+                                <a class="btn" href="/">Nazad na početnu</a>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <RedirectToLogin />
+                    }
+                </NotAuthorized>
+            </AuthorizeRouteView>
+            <FocusOnNavigate RouteData="routeData" Selector="h1" />
+        </Found>
+        <NotFound>
+            <LayoutView Layout="typeof(Layout.MainLayout)">
+                <div class="container page-section">
+                    <div class="empty-state">
+                        <h1>Stranica nije pronađena</h1>
+                        <p>Provjerite adresu ili se vratite na katalog.</p>
+                        <a class="btn" href="/katalog">Pogledaj katalog</a>
+                    </div>
+                </div>
+            </LayoutView>
+        </NotFound>
+    </Router>
+</CascadingAuthenticationState>
