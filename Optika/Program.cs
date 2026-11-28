@@ -47,11 +47,23 @@ var app = builder.Build();
 Func<string?, string> mask = value => string.IsNullOrWhiteSpace(value) ? "PRAZNO" : $"postavljeno({value.Length})";
 app.Logger.LogInformation(
     "SMTP DIJAGNOSTIKA: Host={Host}, Port={Port}, From={From}, User={User}, Password={Password}",
-    mask(builder.Configuration["Smtp:Host"]),
-    builder.Configuration["Smtp:Port"] ?? "default(587)",
-    mask(builder.Configuration["Smtp:From"]),
-    mask(builder.Configuration["Smtp:User"]),
-    mask(builder.Configuration["Smtp:Password"]));
+    mask(builder.Configuration["Smtp:Host"] ?? Environment.GetEnvironmentVariable("Smtp__Host")),
+    builder.Configuration["Smtp:Port"] ?? Environment.GetEnvironmentVariable("Smtp__Port") ?? "default(587)",
+    mask(builder.Configuration["Smtp:From"] ?? Environment.GetEnvironmentVariable("Smtp__From")),
+    mask(builder.Configuration["Smtp:User"] ?? Environment.GetEnvironmentVariable("Smtp__User")),
+    mask(builder.Configuration["Smtp:Password"] ?? Environment.GetEnvironmentVariable("Smtp__Password")));
+
+var envKeys = Environment.GetEnvironmentVariables();
+var relevantKeys = envKeys.Keys.Cast<string>()
+    .Where(key => key.Contains("smtp", StringComparison.OrdinalIgnoreCase)
+               || key.Contains("admin", StringComparison.OrdinalIgnoreCase)
+               || key.StartsWith("RAILWAY", StringComparison.OrdinalIgnoreCase))
+    .OrderBy(key => key)
+    .ToArray();
+app.Logger.LogInformation(
+    "ENV DIJAGNOSTIKA: ukupno={Count}, relevantni={Keys}",
+    envKeys.Count,
+    string.Join(", ", relevantKeys));
 
 if (!app.Environment.IsDevelopment())
 {

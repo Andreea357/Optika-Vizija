@@ -21,12 +21,13 @@ public sealed class EmailSender : IAppEmailSender
 
     public async Task SendAsync(string toEmail, string subject, string message)
     {
-        var host = _configuration["Smtp:Host"];
-        var from = _configuration["Smtp:From"];
+        var host = _configuration["Smtp:Host"] ?? Environment.GetEnvironmentVariable("Smtp__Host");
+        var from = _configuration["Smtp:From"] ?? Environment.GetEnvironmentVariable("Smtp__From");
 
-        var port = int.TryParse(_configuration["Smtp:Port"], out var parsed) ? parsed : 587;
-        var user = _configuration["Smtp:User"];
-        var password = _configuration["Smtp:Password"];
+        var portValue = _configuration["Smtp:Port"] ?? Environment.GetEnvironmentVariable("Smtp__Port");
+        var port = int.TryParse(portValue, out var parsed) ? parsed : 587;
+        var user = _configuration["Smtp:User"] ?? Environment.GetEnvironmentVariable("Smtp__User");
+        var password = _configuration["Smtp:Password"] ?? Environment.GetEnvironmentVariable("Smtp__Password");
 
         if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(from) ||
             string.IsNullOrWhiteSpace(user) || string.IsNullOrWhiteSpace(password))
