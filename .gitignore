@@ -5,6 +5,9 @@ obj/
 # Visual Studio cache
 .vs/
 
+# Legacy solution format not supported by .NET 8 SDK
+*.slnx
+
 # Local database
 *.db
 *.db-shm
