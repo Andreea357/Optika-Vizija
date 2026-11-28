@@ -1,8 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
-  <rect width="400" height="300" fill="#efece4"/>
-  <ellipse cx="200" cy="262" rx="125" ry="12" fill="#ded8c9"/>
-  <g fill="#b7ced9" opacity=".5"><rect x="58" y="112" width="116" height="84" rx="26"/><rect x="226" y="112" width="116" height="84" rx="26"/></g>
-  <g fill="none" stroke="#243b54" stroke-width="10" stroke-linejoin="round">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="72%">
+      <stop offset="0" stop-color="#1b293d"/>
+      <stop offset="1" stop-color="#0d1524"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="300" fill="url(#bg)"/>
+  <ellipse cx="200" cy="262" rx="125" ry="12" fill="#080e18"/>
+  <g fill="#547a96" opacity=".45"><rect x="58" y="112" width="116" height="84" rx="26"/><rect x="226" y="112" width="116" height="84" rx="26"/></g>
+  <g fill="none" stroke="#e6c078" stroke-width="10" stroke-linejoin="round">
     <rect x="54" y="108" width="124" height="92" rx="28"/>
     <rect x="222" y="108" width="124" height="92" rx="28"/>
     <path d="M178 137 Q200 122 222 137"/>
