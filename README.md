@@ -82,7 +82,7 @@ Repo sadrži `Dockerfile`, pa Railway koristi Docker build (ne automatsku detekc
 Admin__Password=tvoja-jaka-lozinka
 ```
 
-3. U *Settings → Volumes* dodaj volumen mountovan na `/data` da baza `vizija.db` ostane sačuvana pri redeployu.
+3. U *Settings → Volumes* dodaj volumen mountovan na `/data` da baza `vizija.db` i Data Protection ključevi (`/data/dpkeys`) ostanu sačuvani pri redeployu. Bez toga će antiforgery tokeni i prijave isticati pri svakom novom deployu.
 4. U *Settings → Domains* generiši `*.railway.app` domen ili poveži svoj.
 
 Ako ne dodaš volumen, baza radi ali se briše pri svakom novom deployu. Slike uploadovane preko admin panela čuvaju se u `wwwroot/slike` unutar kontejnera i takođe se brišu pri redeployu, osim ako se taj folder takođe ne mountuje na volumen.

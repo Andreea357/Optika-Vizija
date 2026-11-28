@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Optika.Components;
 using Optika.Data;
@@ -11,6 +12,11 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
     ?? "Data Source=vizija.db";
 
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
+
+// Ključevi za antiforgery i auth kolače moraju preživjeti redeploy.
+var keysPath = builder.Configuration["DataProtection:KeysPath"] ?? "dpkeys";
+Directory.CreateDirectory(keysPath);
+builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keysPath));
 
 builder.Services
     .AddIdentity<ApplicationUser, IdentityRole>(options =>
@@ -43,33 +49,6 @@ builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<IAppEmailSender, EmailSender>();
 
 var app = builder.Build();
-
-Func<string?, string> mask = value => string.IsNullOrWhiteSpace(value) ? "PRAZNO" : $"postavljeno({value.Length})";
-app.Logger.LogInformation(
-    "SMTP DIJAGNOSTIKA: Host={Host}, Port={Port}, From={From}, User={User}, Password={Password}",
-    mask(builder.Configuration["Smtp:Host"] ?? Environment.GetEnvironmentVariable("Smtp__Host")),
-    builder.Configuration["Smtp:Port"] ?? Environment.GetEnvironmentVariable("Smtp__Port") ?? "default(587)",
-    mask(builder.Configuration["Smtp:From"] ?? Environment.GetEnvironmentVariable("Smtp__From")),
-    mask(builder.Configuration["Smtp:User"] ?? Environment.GetEnvironmentVariable("Smtp__User")),
-    mask(builder.Configuration["Smtp:Password"] ?? Environment.GetEnvironmentVariable("Smtp__Password")));
-
-var envKeys = Environment.GetEnvironmentVariables();
-var relevantKeys = envKeys.Keys.Cast<string>()
-    .Where(key => key.Contains("smtp", StringComparison.OrdinalIgnoreCase)
-               || key.Contains("admin", StringComparison.OrdinalIgnoreCase)
-               || key.StartsWith("RAILWAY", StringComparison.OrdinalIgnoreCase))
-    .OrderBy(key => key)
-    .ToArray();
-app.Logger.LogInformation(
-    "ENV DIJAGNOSTIKA: ukupno={Count}, relevantni={Keys}",
-    envKeys.Count,
-    string.Join(", ", relevantKeys));
-
-app.Logger.LogInformation(
-    "RAILWAY KONTEKST: project={Project}, service={Service}, environment={Environment}",
-    Environment.GetEnvironmentVariable("RAILWAY_PROJECT_NAME"),
-    Environment.GetEnvironmentVariable("RAILWAY_SERVICE_NAME"),
-    Environment.GetEnvironmentVariable("RAILWAY_ENVIRONMENT_NAME"));
 
 if (!app.Environment.IsDevelopment())
 {

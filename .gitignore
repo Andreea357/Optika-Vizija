@@ -13,6 +13,9 @@ obj/
 *.db-shm
 *.db-wal
 
+# Data Protection keys
+dpkeys/
+
 # User-specific files
 *.user
 *.suo

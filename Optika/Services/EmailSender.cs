@@ -21,23 +21,24 @@ public sealed class EmailSender : IAppEmailSender
 
     public async Task SendAsync(string toEmail, string subject, string message)
     {
-        var host = _configuration["Smtp:Host"] ?? Environment.GetEnvironmentVariable("Smtp__Host");
-        var from = _configuration["Smtp:From"] ?? Environment.GetEnvironmentVariable("Smtp__From");
+        var host = (_configuration["Smtp:Host"] ?? Environment.GetEnvironmentVariable("Smtp__Host"))?.Trim();
+        var from = (_configuration["Smtp:From"] ?? Environment.GetEnvironmentVariable("Smtp__From"))?.Trim();
 
         var portValue = _configuration["Smtp:Port"] ?? Environment.GetEnvironmentVariable("Smtp__Port");
         var port = int.TryParse(portValue, out var parsed) ? parsed : 587;
-        var user = _configuration["Smtp:User"] ?? Environment.GetEnvironmentVariable("Smtp__User");
+        var user = (_configuration["Smtp:User"] ?? Environment.GetEnvironmentVariable("Smtp__User"))?.Trim();
         var password = _configuration["Smtp:Password"] ?? Environment.GetEnvironmentVariable("Smtp__Password");
+
+        // Gmail prikazuje app lozinku u grupama od po 4 znaka; razmaci nisu dio lozinke.
+        if (!string.IsNullOrWhiteSpace(password))
+        {
+            password = new string(password.Where(character => !char.IsWhiteSpace(character)).ToArray());
+        }
 
         if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(from) ||
             string.IsNullOrWhiteSpace(user) || string.IsNullOrWhiteSpace(password))
         {
-            static string Mask(string? value) => string.IsNullOrWhiteSpace(value) ? "PRAZNO" : $"postavljeno({value.Length})";
-
-            _logger.LogWarning(
-                "SMTP nije podešen — email za {Email} nije poslan. " +
-                "Stanje: Host={Host}, From={From}, User={User}, Password={Password}. Poruka: {Message}",
-                toEmail, Mask(host), Mask(from), Mask(user), Mask(password), message);
+            _logger.LogWarning("SMTP nije podešen — email za {Email} nije poslan. Poruka: {Message}", toEmail, message);
             return;
         }
 
