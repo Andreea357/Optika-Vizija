@@ -200,18 +200,27 @@ app.MapGet("/auth/email-test", async (string to, IAppEmailSender emailSender) =>
         return Results.BadRequest("Neispravna email adresa.");
     }
 
-    var resendKey = Environment.GetEnvironmentVariable("Resend__ApiKey");
-    var resendState = string.IsNullOrWhiteSpace(resendKey) ? "PRAZAN" : $"postavljen({resendKey.Length})";
+    var resendKey = Environment.GetEnvironmentVariables()
+        .Cast<System.Collections.DictionaryEntry>()
+        .Where(entry => entry.Key?.ToString()?.Contains("resend", StringComparison.OrdinalIgnoreCase) == true)
+        .Select(entry =>
+        {
+            var value = entry.Value?.ToString();
+            var state = string.IsNullOrWhiteSpace(value) ? "PRAZAN" : $"postavljen({value.Length})";
+            return $"{entry.Key}={state}";
+        })
+        .ToArray();
+    var resendState = resendKey.Length == 0 ? "NEMA Resend varijabli" : string.Join(", ", resendKey);
 
     try
     {
         await emailSender.SendAsync(to, "Test - Optika Vizija", "Ovo je test poruke za provjeru SMTP podešavanja.");
-        return Results.Text($"Resend__ApiKey: {resendState}\nOK: email je poslan.");
+        return Results.Text($"Resend varijable: {resendState}\nOK: email je poslan.");
     }
     catch (Exception exception)
     {
         var probe = await ProbeSmtpNetworkAsync();
-        return Results.Text($"Resend__ApiKey: {resendState}\nGREŠKA: {exception}\n\nMREZNA PROVJERA:\n{probe}");
+        return Results.Text($"Resend varijable: {resendState}\nGREŠKA: {exception}\n\nMREZNA PROVJERA:\n{probe}");
     }
 });
 

@@ -29,7 +29,18 @@ public sealed class EmailSender : IAppEmailSender
     public async Task SendAsync(string toEmail, string subject, string message)
     {
         // Railway blokira SMTP portove, pa se u produkciji koristi HTTPS API (Resend).
-        var apiKey = (_configuration["Resend:ApiKey"] ?? Environment.GetEnvironmentVariable("Resend__ApiKey"))?.Trim();
+        var apiKey = _configuration["Resend:ApiKey"];
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            apiKey = Environment.GetEnvironmentVariables()
+                .Cast<System.Collections.DictionaryEntry>()
+                .Where(entry => string.Equals(
+                    entry.Key?.ToString(), "Resend__ApiKey", StringComparison.OrdinalIgnoreCase))
+                .Select(entry => entry.Value?.ToString())
+                .FirstOrDefault();
+        }
+
+        apiKey = apiKey?.Trim();
         if (!string.IsNullOrWhiteSpace(apiKey))
         {
             await SendViaResendAsync(apiKey, toEmail, subject, message);
