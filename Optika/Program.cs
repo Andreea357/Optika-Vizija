@@ -206,7 +206,8 @@ app.MapGet("/auth/email-test", async (string to, IAppEmailSender emailSender) =>
     }
     catch (Exception exception)
     {
-        return Results.Text($"GREŠKA: {exception}");
+        var probe = await ProbeSmtpNetworkAsync();
+        return Results.Text($"GREŠKA: {exception}\n\nMREZNA PROVJERA:\n{probe}");
     }
 });
 
@@ -239,6 +240,38 @@ static async Task SendConfirmationCodeAsync(
     {
         Console.WriteLine($"EMAIL GREŠKA za {user.Email}: {exception.GetType().Name}: {exception.Message}");
     }
+}
+
+static async Task<string> ProbeSmtpNetworkAsync()
+{
+    var lines = new List<string>();
+    var addresses = await System.Net.Dns.GetHostAddressesAsync("smtp.gmail.com");
+    foreach (var address in addresses)
+    {
+        foreach (var port in new[] { 587, 465 })
+        {
+            using var client = new System.Net.Sockets.TcpClient();
+            try
+            {
+                var connect = client.ConnectAsync(address, port);
+                if (await Task.WhenAny(connect, Task.Delay(5000)) == connect)
+                {
+                    await connect;
+                    lines.Add($"{address}:{port} = OK");
+                }
+                else
+                {
+                    lines.Add($"{address}:{port} = TIMEOUT");
+                }
+            }
+            catch (Exception exception)
+            {
+                lines.Add($"{address}:{port} = {exception.GetType().Name}: {exception.Message}");
+            }
+        }
+    }
+
+    return string.Join("\n", lines);
 }
 
 static string SafeReturnUrl(string? url)
