@@ -200,15 +200,18 @@ app.MapGet("/auth/email-test", async (string to, IAppEmailSender emailSender) =>
         return Results.BadRequest("Neispravna email adresa.");
     }
 
+    var resendKey = Environment.GetEnvironmentVariable("Resend__ApiKey");
+    var resendState = string.IsNullOrWhiteSpace(resendKey) ? "PRAZAN" : $"postavljen({resendKey.Length})";
+
     try
     {
         await emailSender.SendAsync(to, "Test - Optika Vizija", "Ovo je test poruke za provjeru SMTP podešavanja.");
-        return Results.Text("OK: email je poslan.");
+        return Results.Text($"Resend__ApiKey: {resendState}\nOK: email je poslan.");
     }
     catch (Exception exception)
     {
         var probe = await ProbeSmtpNetworkAsync();
-        return Results.Text($"GREŠKA: {exception}\n\nMREZNA PROVJERA:\n{probe}");
+        return Results.Text($"Resend__ApiKey: {resendState}\nGREŠKA: {exception}\n\nMREZNA PROVJERA:\n{probe}");
     }
 });
 
