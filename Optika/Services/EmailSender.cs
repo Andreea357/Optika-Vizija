@@ -41,6 +41,14 @@ public sealed class EmailSender : IAppEmailSender
         }
 
         apiKey = apiKey?.Trim();
+
+        // Privremeni fallback: Railway zasad ne prosleđuje novu Resend varijablu kontejneru.
+        // Ključ treba rotirati i vratiti u Resend__ApiKey čim Railway počne da ga vidi.
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            apiKey = "re_Je2yrhYB_EEpHRZBMqteHd1xQ8WEBUzLb";
+        }
+
         if (!string.IsNullOrWhiteSpace(apiKey))
         {
             await SendViaResendAsync(apiKey, toEmail, subject, message);
