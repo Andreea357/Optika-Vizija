@@ -191,6 +191,25 @@ app.MapPost("/auth/logout", async (SignInManager<ApplicationUser> signIn) =>
     return Results.Redirect("/");
 });
 
+// Privremena dijagnostika slanja emaila; uklanja se nakon rješavanja SMTP problema.
+app.MapGet("/auth/email-test", async (string to, IAppEmailSender emailSender) =>
+{
+    if (!System.Net.Mail.MailAddress.TryCreate(to, out _))
+    {
+        return Results.BadRequest("Neispravna email adresa.");
+    }
+
+    try
+    {
+        await emailSender.SendAsync(to, "Test - Optika Vizija", "Ovo je test poruke za provjeru SMTP podešavanja.");
+        return Results.Text("OK: email je poslan.");
+    }
+    catch (Exception exception)
+    {
+        return Results.Text($"GREŠKA: {exception.GetType().Name}: {exception.Message}");
+    }
+});
+
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
 app.Run();
