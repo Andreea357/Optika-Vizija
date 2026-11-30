@@ -211,7 +211,15 @@ static async Task SendConfirmationCodeAsync(
         "Ako niste tražili potvrdu, zanemarite ovu poruku.\n\n" +
         "Optika Vizija";
 
-    await emailSender.SendAsync(user.Email!, "Potvrdite email adresu - Optika Vizija", body);
+    try
+    {
+        await emailSender.SendAsync(user.Email!, "Potvrdite email adresu - Optika Vizija", body);
+        Console.WriteLine($"EMAIL POSLAN: {user.Email}");
+    }
+    catch (Exception exception)
+    {
+        Console.WriteLine($"EMAIL GREŠKA za {user.Email}: {exception.GetType().Name}: {exception.Message}");
+    }
 }
 
 static string SafeReturnUrl(string? url)

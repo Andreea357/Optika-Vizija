@@ -64,7 +64,9 @@ public sealed class EmailSender : IAppEmailSender
         };
         mail.To.Add(toEmail);
 
+        _logger.LogInformation("Slanje emaila na {Email} preko {Host}:{Port}", toEmail, host, port);
         await client.SendMailAsync(mail);
+        _logger.LogInformation("Email uspješno poslan na {Email}", toEmail);
     }
 }
 #pragma warning restore SYSLIB0013
