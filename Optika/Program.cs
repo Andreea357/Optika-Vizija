@@ -206,7 +206,7 @@ app.MapGet("/auth/email-test", async (string to, IAppEmailSender emailSender) =>
     }
     catch (Exception exception)
     {
-        return Results.Text($"GREŠKA: {exception.GetType().Name}: {exception.Message}");
+        return Results.Text($"GREŠKA: {exception}");
     }
 });
 
