@@ -38,7 +38,18 @@ Admin email se mijenja u `appsettings.json` (`Admin:Email`).
 
 Kupac se registruje Email adresom, dobija 6-cifreni kod i tek nakon unosa koda može da se prijavi. Kod se ne čuva u bazi — generiše se ugrađenim Identity TOTP providerom vezanim za korisnikov sigurnosni pečat i važi nekoliko minuta. Na stranici `/potvrda` može se zatražiti novi kod.
 
-Bez SMTP podešavanja kod se ne šalje, već se ispisuje u konzolu (`SMTP nije podešen ... kod ...`). Za stvarno slanje emaila postavi varijable okruženja (npr. u Railway → Variables):
+Bez podešavanja kod se ne šalje, već se ispisuje u konzolu (`SMTP nije podešen ... kod ...`).
+
+**Preporučeno za Railway:** Railway blokira odlazne SMTP portove (587/465), pa se koristi Resend HTTPS API. Napravi besplatni nalog na <https://resend.com>, generiši API ključ i dodaj u Railway → Variables:
+
+```text
+Resend__ApiKey=re_...
+Resend__From=Optika Vizija <onboarding@resend.dev>
+```
+
+Testni pošiljalac `onboarding@resend.dev` može slati samo na email kojim si otvorila Resend nalog. Za slanje kupcima potvrdom domena postavi `Resend__From=Optika Vizija <potvrda@tvoj-domen.ba>`.
+
+SMTP se i dalje može koristiti lokalno (gdje port 587 nije blokiran):
 
 ```text
 Smtp__Host=smtp.gmail.com
@@ -46,10 +57,9 @@ Smtp__Port=587
 Smtp__User=tvoj-mail@gmail.com
 Smtp__Password=app-lozinka
 Smtp__From=tvoj-mail@gmail.com
-Smtp__DisplayName=Optika Vizija
 ```
 
-Za Gmail koristi *App password*, ne običnu lozinku naloga.
+Za Gmail koristi *App password*, ne običnu lozinku naloga. Ako je `Resend__ApiKey` postavljen, ima prioritet nad SMTP-om.
 
 ## Podešavanja
 

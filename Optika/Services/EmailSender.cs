@@ -1,4 +1,6 @@
-#pragma warning disable SYSLIB0013 // SmtpClient je zastario, ali je dovoljan za potvrdu emaila u ovoj aplikaciji.
+#pragma warning disable SYSLIB0013 // SmtpClient je zastario, ali ostaje kao lokalni fallback.
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Net.Mail;
 
 namespace Optika.Services;
@@ -12,14 +14,62 @@ public sealed class EmailSender : IAppEmailSender
 {
     private readonly IConfiguration _configuration;
     private readonly ILogger<EmailSender> _logger;
+    private readonly IHttpClientFactory _httpClientFactory;
 
-    public EmailSender(IConfiguration configuration, ILogger<EmailSender> logger)
+    public EmailSender(
+        IConfiguration configuration,
+        ILogger<EmailSender> logger,
+        IHttpClientFactory httpClientFactory)
     {
         _configuration = configuration;
         _logger = logger;
+        _httpClientFactory = httpClientFactory;
     }
 
     public async Task SendAsync(string toEmail, string subject, string message)
+    {
+        // Railway blokira SMTP portove, pa se u produkciji koristi HTTPS API (Resend).
+        var apiKey = (_configuration["Resend:ApiKey"] ?? Environment.GetEnvironmentVariable("Resend__ApiKey"))?.Trim();
+        if (!string.IsNullOrWhiteSpace(apiKey))
+        {
+            await SendViaResendAsync(apiKey, toEmail, subject, message);
+            return;
+        }
+
+        await SendViaSmtpAsync(toEmail, subject, message);
+    }
+
+    private async Task SendViaResendAsync(string apiKey, string toEmail, string subject, string message)
+    {
+        var from = (_configuration["Resend:From"] ?? Environment.GetEnvironmentVariable("Resend__From"))?.Trim();
+        if (string.IsNullOrWhiteSpace(from))
+        {
+            from = "Optika Vizija <onboarding@resend.dev>";
+        }
+
+        var client = _httpClientFactory.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.resend.com/emails");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        request.Content = JsonContent.Create(new
+        {
+            from,
+            to = new[] { toEmail },
+            subject,
+            text = message
+        });
+
+        _logger.LogInformation("Slanje emaila na {Email} preko Resend API-ja", toEmail);
+        using var response = await client.SendAsync(request);
+        var body = await response.Content.ReadAsStringAsync();
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new InvalidOperationException($"Resend API greška {(int)response.StatusCode}: {body}");
+        }
+
+        _logger.LogInformation("Email uspješno poslan na {Email}", toEmail);
+    }
+
+    private async Task SendViaSmtpAsync(string toEmail, string subject, string message)
     {
         var host = (_configuration["Smtp:Host"] ?? Environment.GetEnvironmentVariable("Smtp__Host"))?.Trim();
         var from = (_configuration["Smtp:From"] ?? Environment.GetEnvironmentVariable("Smtp__From"))?.Trim();
