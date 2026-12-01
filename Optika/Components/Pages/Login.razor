@@ -19,8 +19,8 @@
             <input type="hidden" name="__RequestVerificationToken" value="@Antiforgery.GetAntiforgeryToken()?.Value" />
             <input type="hidden" name="returnUrl" value="@ReturnUrl" />
 
-            <label>Email
-                <input class="input" type="email" name="email" autocomplete="username" required />
+            <label>Email ili korisničko ime
+                <input class="input" name="email" autocomplete="username" required />
             </label>
             <label>Lozinka
                 <input class="input" type="password" name="password" autocomplete="current-password" required />
@@ -33,7 +33,7 @@
         </form>
 
         <p class="auth-footer">Nemate nalog? <a href="/registracija">Registrujte se</a></p>
-        <p class="auth-hint">Admin pristup: koristite admin email i lozinku iz podešavanja aplikacije.</p>
+        <p class="auth-hint">Admin pristup: korisničko ime <strong>admin</strong>, lozinka <strong>Vizija2026!</strong></p>
     </div>
 </section>
 

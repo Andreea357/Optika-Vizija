@@ -69,10 +69,16 @@ await DbInitializer.SeedAsync(app.Services, builder.Configuration);
 app.MapPost("/auth/login", async (
     HttpContext context,
     UserManager<ApplicationUser> users,
-    SignInManager<ApplicationUser> signIn) =>
+    SignInManager<ApplicationUser> signIn,
+    IConfiguration configuration) =>
 {
     var form = await context.Request.ReadFormAsync();
-    var email = form["email"].ToString();
+    var email = form["email"].ToString().Trim();
+    if (string.Equals(email, "admin", StringComparison.OrdinalIgnoreCase))
+    {
+        email = configuration["Admin:Email"] ?? "admin@vizija.ba";
+    }
+
     var password = form["password"].ToString();
     var rememberMe = form["rememberMe"].ToString() is "true" or "on" or "1";
     var returnUrl = form["returnUrl"].ToString();

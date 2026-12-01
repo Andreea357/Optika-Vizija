@@ -21,18 +21,12 @@ Aplikacija se otvara na adresi koju ispiše konzola (npr. `https://localhost:500
 
 ## Admin pristup
 
-Admin korisnik se kreira automatski pri prvom pokretanju. Lozinka se **ne čuva u repozitoriju**:
+- **Korisničko ime:** `admin` (ili `admin@vizija.ba`)
+- **Lozinka:** `Vizija2026!`
 
-- ako je `Admin:Password` u `appsettings.json` prazno, aplikacija generiše nasumičnu lozinku i ispisuje je u konzoli:
-  `ADMIN PRISTUP: admin@vizija.ba / <lozinka>`
-- lozinku možeš postaviti i varijablom okruženja:
+Lozinka se postavlja pri svakom pokretanju u `DbInitializer.cs`, pa radi i na lokalnoj bazi i na Railwayju bez dodatnih varijabli. Za produkciju je obavezno promijeni.
 
-```powershell
-$env:Admin__Password = "tvoja-lozinka"
-dotnet run --project Optika/Optika.csproj
-```
-
-Admin email se mijenja u `appsettings.json` (`Admin:Email`).
+Nakon prijave u meniju se pojavljuje **Admin**. Tamo možeš dodavati, mijenjati i arhivirati artikle, uređivati kategorije i mijenjati status porudžbina. Prilikom dodavanja artikla biraš kategoriju (naočare, sunčane naočare, kontaktna sočiva, dodaci), cijenu, opis, zalihu, status i sliku.
 
 ## Potvrda emaila pri registraciji
 
@@ -86,11 +80,7 @@ Globalni profil na mašini nije mijenjan.
 Repo sadrži `Dockerfile`, pa Railway koristi Docker build (ne automatsku detekciju rješenja).
 
 1. Novi projekat → **Deploy from GitHub repo** → `Andreea357/Optika-Vizija`.
-2. U *Variables* obavezno dodaj:
-
-```text
-Admin__Password=tvoja-jaka-lozinka
-```
+2. Admin pristup koristi fiksne demo podatke iz `DbInitializer.cs` (`admin` / `Vizija2026!`), pa `Admin__Password` nije obavezan.
 
 3. U *Settings → Volumes* dodaj volumen mountovan na `/data` da baza `vizija.db` i Data Protection ključevi (`/data/dpkeys`) ostanu sačuvani pri redeployu. Bez toga će antiforgery tokeni i prijave isticati pri svakom novom deployu.
 4. U *Settings → Domains* generiši `*.railway.app` domen ili poveži svoj.

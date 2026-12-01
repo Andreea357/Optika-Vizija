@@ -7,6 +7,9 @@ namespace Optika.Data;
 
 public static class DbInitializer
 {
+    // Demo admin pristup. Promijeni prije stvarnog produkcijskog korištenja.
+    private const string AdminPassword = "Vizija2026!";
+
     public static async Task SeedAsync(IServiceProvider services, IConfiguration configuration)
     {
         using var scope = services.CreateScope();
@@ -37,14 +40,7 @@ public static class DbInitializer
                 FullName = "Administrator Vizija"
             };
 
-            var password = configuration["Admin:Password"];
-            if (string.IsNullOrWhiteSpace(password))
-            {
-                password = Convert.ToBase64String(RandomNumberGenerator.GetBytes(9));
-                Console.WriteLine($"ADMIN PRISTUP: {adminEmail} / {password}");
-            }
-
-            var result = await userManager.CreateAsync(admin, password);
+            var result = await userManager.CreateAsync(admin, AdminPassword);
             if (!result.Succeeded)
             {
                 throw new InvalidOperationException(
@@ -55,6 +51,16 @@ public static class DbInitializer
         if (!await userManager.IsInRoleAsync(admin, "Admin"))
         {
             await userManager.AddToRoleAsync(admin, "Admin");
+        }
+
+        // Lozinka se vraća na poznatu vrijednost pri svakom pokretanju,
+        // kako admin pristup ne bi zavisio od Railway varijabli ili volumena.
+        var resetToken = await userManager.GeneratePasswordResetTokenAsync(admin);
+        var passwordResult = await userManager.ResetPasswordAsync(admin, resetToken, AdminPassword);
+        if (!passwordResult.Succeeded)
+        {
+            throw new InvalidOperationException(
+                "Ne mogu da postavim admin lozinku: " + string.Join(", ", passwordResult.Errors.Select(e => e.Description)));
         }
 
         if (await db.Categories.AnyAsync())
