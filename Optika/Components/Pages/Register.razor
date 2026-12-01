@@ -38,12 +38,10 @@
                 </label>
             </div>
             <div class="form-row">
-                <label>Lozinka
-                    <input class="input" type="password" name="password" placeholder="Minimum 6 znakova" minlength="6" required />
-                </label>
-                <label>Potvrdi lozinku
-                    <input class="input" type="password" name="confirmPassword" required />
-                </label>
+                <PasswordInput Name="password" Label="Lozinka" Placeholder="Minimum 6 znakova"
+                               AutoComplete="new-password" MinLength="6" />
+                <PasswordInput Name="confirmPassword" Label="Potvrdi lozinku" Placeholder="Ponovo unesite lozinku"
+                               AutoComplete="new-password" />
             </div>
 
             <button type="submit" class="btn btn-large btn-block">Kreiraj nalog i prijavi se</button>
