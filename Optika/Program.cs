@@ -95,9 +95,19 @@ app.MapPost("/auth/login", async (
 
     if (!await users.IsEmailConfirmedAsync(user))
     {
-        return Results.Redirect(
-            $"/potvrda?email={Uri.EscapeDataString(email)}" +
-            $"&error={Uri.EscapeDataString("Prvo potvrdite email adresu kodom koji smo vam poslali.")}");
+        // Dok je potvrda emaila isključena, stari naloge bez potvrde
+        // automatski aktiviramo pri prijavi da ne bi ostali zaključani.
+        if (!configuration.GetValue<bool>("Registration:RequireEmailConfirmation", false))
+        {
+            user.EmailConfirmed = true;
+            await users.UpdateAsync(user);
+        }
+        else
+        {
+            return Results.Redirect(
+                $"/potvrda?email={Uri.EscapeDataString(email)}" +
+                $"&error={Uri.EscapeDataString("Prvo potvrdite email adresu kodom koji smo vam poslali.")}");
+        }
     }
 
     await signIn.SignInAsync(user, rememberMe);
@@ -107,7 +117,9 @@ app.MapPost("/auth/login", async (
 app.MapPost("/auth/register", async (
     HttpContext context,
     UserManager<ApplicationUser> users,
-    IAppEmailSender emailSender) =>
+    SignInManager<ApplicationUser> signIn,
+    IAppEmailSender emailSender,
+    IConfiguration configuration) =>
 {
     var form = await context.Request.ReadFormAsync();
     var email = form["email"].ToString();
@@ -119,11 +131,13 @@ app.MapPost("/auth/register", async (
         return Results.Redirect("/registracija?error=" + Uri.EscapeDataString("Lozinke se ne poklapaju."));
     }
 
+    var requireConfirmation = configuration.GetValue<bool>("Registration:RequireEmailConfirmation", false);
+
     var user = new ApplicationUser
     {
         UserName = email,
         Email = email,
-        EmailConfirmed = false,
+        EmailConfirmed = !requireConfirmation,
         FullName = form["fullName"].ToString().Trim(),
         PhoneNumber = form["phone"].ToString(),
         City = form["city"].ToString(),
@@ -138,8 +152,14 @@ app.MapPost("/auth/register", async (
     }
 
     await users.AddToRoleAsync(user, "Customer");
-    await SendConfirmationCodeAsync(users, emailSender, user);
 
+    if (!requireConfirmation)
+    {
+        await signIn.SignInAsync(user, isPersistent: false);
+        return Results.Redirect("/?registracija=ok");
+    }
+
+    await SendConfirmationCodeAsync(users, emailSender, user);
     return Results.Redirect($"/potvrda?email={Uri.EscapeDataString(email)}&sent=true");
 });
 

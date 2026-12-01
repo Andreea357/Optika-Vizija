@@ -39,32 +39,31 @@ Obavještenje ne zavisi od emaila i radi odmah nakon što kupac klikne **Pošalj
 
 Obavještenja se šalju svim trenutno otvorenim admin sesijama preko Blazor Server signala. Ako admin nije trenutno prijavljen, porudžbina je i dalje sačuvana, a brojač će biti tačan pri sljedećoj prijavi.
 
-## Potvrda emaila pri registraciji
+## Registracija korisnika
 
-Kupac se registruje Email adresom, dobija 6-cifreni kod i tek nakon unosa koda može da se prijavi. Kod se ne čuva u bazi — generiše se ugrađenim Identity TOTP providerom vezanim za korisnikov sigurnosni pečat i važi nekoliko minuta. Na stranici `/potvrda` može se zatražiti novi kod.
+Registracija radi **bez emaila**. U `appsettings.json` je podrazumijevano:
 
-Bez podešavanja kod se ne šalje, već se ispisuje u konzolu (`SMTP nije podešen ... kod ...`).
+```json
+"Registration": {
+  "RequireEmailConfirmation": false
+}
+```
 
-**Preporučeno za Railway:** Railway blokira odlazne SMTP portove (587/465), pa se koristi Resend HTTPS API. Napravi besplatni nalog na <https://resend.com>, generiši API ključ i dodaj u Railway → Variables:
+Kada je `false`, kupac se registruje, dobija ulogu `Customer` i odmah je prijavljen — ne čeka se kod iz emaila. Stari nalozi koji su ostali nepotvrđeni automatski se aktiviraju pri sljedećoj prijavi.
+
+### Kada email profunkcioniše
+
+Nakon što verificuješ domen u Resendu i riješiš ključ, možeš ponovo uključiti potvrdu:
 
 ```text
+Registration__RequireEmailConfirmation=true
 Resend__ApiKey=re_...
-Resend__From=Optika Vizija <onboarding@resend.dev>
+Resend__From=Optika Vizija <potvrda@tvoj-domen.ba>
 ```
 
-Testni pošiljalac `onboarding@resend.dev` može slati samo na email kojim si otvorila Resend nalog. Za slanje kupcima potvrdom domena postavi `Resend__From=Optika Vizija <potvrda@tvoj-domen.ba>`.
+Tada kupac dobija 6-cifreni kod na stranici `/potvrda`. Kod se generiše ugrađenim Identity TOTP providerom, ne čuva se u bazi i važi nekoliko minuta.
 
-SMTP se i dalje može koristiti lokalno (gdje port 587 nije blokiran):
-
-```text
-Smtp__Host=smtp.gmail.com
-Smtp__Port=587
-Smtp__User=tvoj-mail@gmail.com
-Smtp__Password=app-lozinka
-Smtp__From=tvoj-mail@gmail.com
-```
-
-Za Gmail koristi *App password*, ne običnu lozinku naloga. Ako je `Resend__ApiKey` postavljen, ima prioritet nad SMTP-om.
+Railway blokira odlazne SMTP portove (587/465), pa se u produkciji koristi Resend HTTPS API. Testni pošiljalac `onboarding@resend.dev` može slati samo na email kojim je otvoren Resend nalog; za ostale kupce obavezno je verifikovati domen. Lokalno se može koristiti i SMTP (`Smtp__Host`, `Smtp__Port`, `Smtp__User`, `Smtp__Password`, `Smtp__From`), uz Gmail *App password*. Ako je `Resend__ApiKey` postavljen, ima prioritet nad SMTP-om.
 
 ## Podešavanja
 

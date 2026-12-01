@@ -357,6 +357,7 @@ label .input { margin-top: 6px; }
 .alert { padding: 13px 16px; border-radius: 12px; margin-bottom: 18px; font-size: .9rem; }
 .alert-error { background: rgba(255, 122, 110, .1); color: var(--red); border: 1px solid rgba(255, 122, 110, .3); }
 .alert-success { background: rgba(91, 214, 160, .1); color: var(--green); border: 1px solid rgba(91, 214, 160, .28); }
+.registry-success { margin-top: 16px; }
 .validation-summary-errors ul { margin: 0; padding-left: 20px; }
 
 /* Cart & checkout */

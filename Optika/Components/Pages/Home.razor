@@ -3,6 +3,13 @@
 
 <PageTitle>Optika Vizija - Naočare i kontaktna sočiva</PageTitle>
 
+@if (RegistrationOk)
+{
+    <div class="container">
+        <div class="alert alert-success registry-success">Nalog je kreiran i automatski ste prijavljeni. Možete odmah poručiti.</div>
+    </div>
+}
+
 <section class="hero">
     <div class="container hero-inner">
         <div class="hero-copy">
@@ -81,6 +88,11 @@
 @code {
     private List<Category> categories = new();
     private List<Product> featured = new();
+
+    [SupplyParameterFromQuery(Name = "registracija")]
+    private string? RegistrationFlag { get; set; }
+
+    private bool RegistrationOk => RegistrationFlag == "ok";
 
     protected override async Task OnInitializedAsync()
     {
