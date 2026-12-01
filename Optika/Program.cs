@@ -47,6 +47,7 @@ builder.Services.AddHttpClient();
 builder.Services.AddScoped<CatalogService>();
 builder.Services.AddScoped<CartService>();
 builder.Services.AddScoped<OrderService>();
+builder.Services.AddSingleton<OrderNotificationService>();
 builder.Services.AddScoped<IAppEmailSender, EmailSender>();
 
 var app = builder.Build();

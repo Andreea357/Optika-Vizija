@@ -28,6 +28,17 @@ Lozinka se postavlja pri svakom pokretanju u `DbInitializer.cs`, pa radi i na lo
 
 Nakon prijave u meniju se pojavljuje **Admin**. Tamo možeš dodavati, mijenjati i arhivirati artikle, uređivati kategorije i mijenjati status porudžbina. Prilikom dodavanja artikla biraš kategoriju (naočare, sunčane naočare, kontaktna sočiva, dodaci), cijenu, opis, zalihu, status i sliku.
 
+## Obavještenje o novoj porudžbini
+
+Obavještenje ne zavisi od emaila i radi odmah nakon što kupac klikne **Pošalji porudžbinu**:
+
+- u zaglavlju, pored linka **Admin**, pojavljuje se crveni brojač novih porudžbina;
+- u otvorenoj admin sesiji pojavljuje se toast sa brojem porudžbine, kupcem i iznosom, sa direktnim linkom **Otvori**;
+- broj na dashboardu (**Nove porudžbine**) ažurira se uživo, bez refresha stranice;
+- kada admin promijeni status porudžbine, brojač se automatski smanjuje.
+
+Obavještenja se šalju svim trenutno otvorenim admin sesijama preko Blazor Server signala. Ako admin nije trenutno prijavljen, porudžbina je i dalje sačuvana, a brojač će biti tačan pri sljedećoj prijavi.
+
 ## Potvrda emaila pri registraciji
 
 Kupac se registruje Email adresom, dobija 6-cifreni kod i tek nakon unosa koda može da se prijavi. Kod se ne čuva u bazi — generiše se ugrađenim Identity TOTP providerom vezanim za korisnikov sigurnosni pečat i važi nekoliko minuta. Na stranici `/potvrda` može se zatražiti novi kod.

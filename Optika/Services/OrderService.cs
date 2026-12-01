@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Optika.Data;
 using Optika.Models;
 
@@ -9,12 +10,21 @@ public class OrderService
     private readonly AppDbContext db;
     private readonly CartService cart;
     private readonly IConfiguration configuration;
+    private readonly OrderNotificationService notifications;
+    private readonly ILogger<OrderService> logger;
 
-    public OrderService(AppDbContext db, CartService cart, IConfiguration configuration)
+    public OrderService(
+        AppDbContext db,
+        CartService cart,
+        IConfiguration configuration,
+        OrderNotificationService notifications,
+        ILogger<OrderService> logger)
     {
         this.db = db;
         this.cart = cart;
         this.configuration = configuration;
+        this.notifications = notifications;
+        this.logger = logger;
     }
 
     public decimal ShippingCost => configuration.GetValue<decimal>("Shipping:Cost", 10m);
@@ -65,6 +75,8 @@ public class OrderService
         db.Orders.Add(order);
         await cart.ClearAsync();
         await db.SaveChangesAsync();
+
+        NotifyAdmin(order);
         return order;
     }
 
@@ -102,10 +114,28 @@ public class OrderService
 
         order.Status = status;
         await db.SaveChangesAsync();
+        notifications.NotifyOrderChanged();
     }
 
     public Task<int> CountNewOrdersAsync()
         => db.Orders.CountAsync(o => o.Status == OrderStatus.Nova);
+
+    private void NotifyAdmin(Order order)
+    {
+        try
+        {
+            notifications.Notify(new NewOrderNotification(
+                order.Id,
+                order.OrderNumber,
+                order.FullName,
+                order.Total));
+        }
+        catch (Exception ex)
+        {
+            // Obavještenje ne smije poništiti već sačuvanu porudžbinu.
+            logger.LogWarning(ex, "Ne mogu da obavijestim admina o porudžbini {OrderNumber}", order.OrderNumber);
+        }
+    }
 
     private static string GenerateOrderNumber()
         => $"VZ-{DateTime.UtcNow:yyyyMMdd}-{Random.Shared.Next(1000, 9999)}";

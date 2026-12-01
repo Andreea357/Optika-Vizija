@@ -1,7 +1,10 @@
 @page "/admin"
 @attribute [Authorize(Roles = "Admin")]
+@implements IDisposable
 @inject AppDbContext Db
 @inject OrderService Orders
+@inject OrderNotificationService Notifications
+@inject ILogger<Dashboard> Logger
 
 <PageTitle>Admin - Optika Vizija</PageTitle>
 
@@ -39,15 +42,48 @@
 
     protected override async Task OnInitializedAsync()
     {
+        Notifications.NewOrder += OnNewOrder;
+        Notifications.OrdersChanged += OnOrdersChanged;
+
         if (AuthState is not null)
         {
             var state = await AuthState;
             userName = state.User.Identity?.Name ?? "admin";
         }
 
+        await LoadCountsAsync();
+    }
+
+    private async void OnNewOrder(NewOrderNotification _)
+        => await RefreshAsync();
+
+    private async void OnOrdersChanged()
+        => await RefreshAsync();
+
+    private async Task RefreshAsync()
+    {
+        try
+        {
+            await LoadCountsAsync();
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Ne mogu da osvježim statistiku admin panela");
+        }
+    }
+
+    private async Task LoadCountsAsync()
+    {
         newOrders = await Orders.CountNewOrdersAsync();
         totalOrders = await Db.Orders.CountAsync();
         activeProducts = await Db.Products.CountAsync(p => p.IsActive);
         categoryCount = await Db.Categories.CountAsync();
+    }
+
+    public void Dispose()
+    {
+        Notifications.NewOrder -= OnNewOrder;
+        Notifications.OrdersChanged -= OnOrdersChanged;
     }
 }
