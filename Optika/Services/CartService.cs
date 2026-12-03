@@ -75,7 +75,8 @@ public class CartService
         var item = await db.CartItems.FirstOrDefaultAsync(c => c.UserId == userId && c.ProductId == productId);
         if (item is null)
         {
-            item = new CartItem { UserId = userId, ProductId = productId, Quantity = 1 };
+            // Kreći sa 0 da bi se dodala tačno tražena količina (podrazumijevano 1).
+            item = new CartItem { UserId = userId, ProductId = productId, Quantity = 0 };
             db.CartItems.Add(item);
         }
 
@@ -100,14 +101,9 @@ public class CartService
             return;
         }
 
-        if (quantity <= 0)
-        {
-            db.CartItems.Remove(item);
-        }
-        else
-        {
-            item.Quantity = Math.Min(quantity, Math.Max(item.Product.Stock, 1));
-        }
+        // Minus dugme nikad ne briše artikal; najmanja količina je 1.
+        // Brisanje se radi samo preko RemoveAsync (dugme ✕).
+        item.Quantity = Math.Min(Math.Max(quantity, 1), Math.Max(item.Product.Stock, 1));
 
         await db.SaveChangesAsync();
         Notify();

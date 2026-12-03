@@ -46,12 +46,12 @@
                             <strong class="price">@item.Product.Price.ToString("0.00") KM</strong>
                         </div>
                         <div class="qty-control compact">
-                            <button type="button" @onclick="() => ChangeQuantity(item, item.Quantity - 1)">−</button>
+                            <button type="button" disabled="@isUpdating" @onclick="() => ChangeQuantity(item, item.Quantity - 1)">−</button>
                             <span>@item.Quantity</span>
-                            <button type="button" @onclick="() => ChangeQuantity(item, item.Quantity + 1)">+</button>
+                            <button type="button" disabled="@isUpdating" @onclick="() => ChangeQuantity(item, item.Quantity + 1)">+</button>
                         </div>
                         <strong class="line-total">@((item.Product.Price * item.Quantity).ToString("0.00")) KM</strong>
-                        <button type="button" class="remove-btn" title="Ukloni" @onclick="() => Remove(item)">✕</button>
+                        <button type="button" class="remove-btn" title="Ukloni" disabled="@isUpdating" @onclick="() => Remove(item)">✕</button>
                     </div>
                 }
             </div>
@@ -71,6 +71,7 @@
 @code {
     private List<CartItem> items = new();
     private bool isAuthenticated;
+    private bool isUpdating;
     private int itemCount;
     private decimal subtotal;
 
@@ -90,13 +91,39 @@
 
     private async Task ChangeQuantity(CartItem item, int quantity)
     {
-        await CartSvc.SetQuantityAsync(item.Id, quantity);
-        await RefreshAsync();
+        if (isUpdating)
+        {
+            return;
+        }
+
+        isUpdating = true;
+        try
+        {
+            await CartSvc.SetQuantityAsync(item.Id, quantity);
+            await RefreshAsync();
+        }
+        finally
+        {
+            isUpdating = false;
+        }
     }
 
     private async Task Remove(CartItem item)
     {
-        await CartSvc.RemoveAsync(item.Id);
-        await RefreshAsync();
+        if (isUpdating)
+        {
+            return;
+        }
+
+        isUpdating = true;
+        try
+        {
+            await CartSvc.RemoveAsync(item.Id);
+            await RefreshAsync();
+        }
+        finally
+        {
+            isUpdating = false;
+        }
     }
 }
