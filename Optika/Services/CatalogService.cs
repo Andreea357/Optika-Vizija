@@ -6,19 +6,24 @@ namespace Optika.Services;
 
 public class CatalogService
 {
-    private readonly AppDbContext db;
+    private readonly IDbContextFactory<AppDbContext> dbFactory;
 
-    public CatalogService(AppDbContext db)
+    public CatalogService(IDbContextFactory<AppDbContext> dbFactory)
     {
-        this.db = db;
+        this.dbFactory = dbFactory;
     }
 
-    public Task<List<Category>> GetCategoriesAsync()
-        => db.Categories.OrderBy(c => c.Name).ToListAsync();
+    public async Task<List<Category>> GetCategoriesAsync()
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        return await db.Categories.AsNoTracking().OrderBy(c => c.Name).ToListAsync();
+    }
 
     public async Task<List<Product>> GetProductsAsync(string? categorySlug = null, string? search = null)
     {
+        await using var db = await dbFactory.CreateDbContextAsync();
         var query = db.Products
+            .AsNoTracking()
             .Include(p => p.Category)
             .Where(p => p.IsActive)
             .AsQueryable();
@@ -40,19 +45,33 @@ public class CatalogService
         return await query.OrderBy(p => p.Name).ToListAsync();
     }
 
-    public Task<List<Product>> GetFeaturedAsync(int count = 4)
-        => db.Products
+    public async Task<List<Product>> GetFeaturedAsync(int count = 4)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        return await db.Products
+            .AsNoTracking()
             .Include(p => p.Category)
             .Where(p => p.IsActive && p.Stock > 0)
             .OrderByDescending(p => p.Id)
             .Take(count)
             .ToListAsync();
+    }
 
-    public Task<Product?> GetBySlugAsync(string slug)
-        => db.Products
+    public async Task<Product?> GetBySlugAsync(string slug)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        return await db.Products
+            .AsNoTracking()
             .Include(p => p.Category)
             .FirstOrDefaultAsync(p => p.Slug == slug && p.IsActive);
+    }
 
-    public Task<Product?> GetByIdAsync(int id)
-        => db.Products.Include(p => p.Category).FirstOrDefaultAsync(p => p.Id == id);
+    public async Task<Product?> GetByIdAsync(int id)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        return await db.Products
+            .AsNoTracking()
+            .Include(p => p.Category)
+            .FirstOrDefaultAsync(p => p.Id == id);
+    }
 }

@@ -46,7 +46,7 @@ if (runningInContainer && providerKey is "sqlite")
         "(SQL Server) ili DATABASE_URL (PostgreSQL) prije deploya.");
 }
 
-builder.Services.AddDbContext<AppDbContext>(options =>
+builder.Services.AddDbContextFactory<AppDbContext>(options =>
 {
     switch (providerKey)
     {
@@ -62,6 +62,12 @@ builder.Services.AddDbContext<AppDbContext>(options =>
             break;
     }
 });
+
+// Identity i Data Protection traže scoped AppDbContext, dok servisi i stranice
+// koriste fabriku i prave kratkotrajan kontekst po operaciji. Time se izbjegava
+// "A second operation was started on this context instance" u Blazor Serveru.
+builder.Services.AddScoped<AppDbContext>(sp =>
+    sp.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContext());
 
 // Lokalno zadržavamo dosadašnje SQLite ključeve na disku da ne mijenjamo
 // shemu postojeće baze. U produkciji (SQL Server/Postgres) ključevi idu u bazu

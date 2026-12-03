@@ -1,7 +1,7 @@
 @page "/admin"
 @attribute [Authorize(Roles = "Admin")]
 @implements IDisposable
-@inject AppDbContext Db
+@inject IDbContextFactory<AppDbContext> DbFactory
 @inject OrderService Orders
 @inject OrderNotificationService Notifications
 @inject ILogger<Dashboard> Logger
@@ -76,9 +76,11 @@
     private async Task LoadCountsAsync()
     {
         newOrders = await Orders.CountNewOrdersAsync();
-        totalOrders = await Db.Orders.CountAsync();
-        activeProducts = await Db.Products.CountAsync(p => p.IsActive);
-        categoryCount = await Db.Categories.CountAsync();
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+        totalOrders = await db.Orders.CountAsync();
+        activeProducts = await db.Products.CountAsync(p => p.IsActive);
+        categoryCount = await db.Categories.CountAsync();
     }
 
     public void Dispose()

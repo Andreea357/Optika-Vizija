@@ -1,6 +1,6 @@
 @page "/admin/artikli"
 @attribute [Authorize(Roles = "Admin")]
-@inject AppDbContext Db
+@inject IDbContextFactory<AppDbContext> DbFactory
 @inject NavigationManager Nav
 
 <PageTitle>Artikli - Admin</PageTitle>
@@ -69,33 +69,54 @@
     protected override async Task OnInitializedAsync() => await LoadAsync();
 
     private async Task LoadAsync()
-        => products = await Db.Products.Include(p => p.Category).OrderByDescending(p => p.Id).ToListAsync();
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        products = await db.Products
+            .AsNoTracking()
+            .Include(p => p.Category)
+            .OrderByDescending(p => p.Id)
+            .ToListAsync();
+    }
 
     private async Task Toggle(Product product)
     {
-        product.IsActive = !product.IsActive;
-        await Db.SaveChangesAsync();
-        message = product.IsActive ? "Artikal je aktiviran." : "Artikal je arhiviran.";
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var tracked = await db.Products.FindAsync(product.Id);
+        if (tracked is null)
+        {
+            return;
+        }
+
+        tracked.IsActive = !tracked.IsActive;
+        await db.SaveChangesAsync();
+        message = tracked.IsActive ? "Artikal je aktiviran." : "Artikal je arhiviran.";
         await LoadAsync();
     }
 
     private async Task Delete(Product product)
     {
-        var usedInOrders = await Db.OrderItems.AnyAsync(i => i.ProductId == product.Id);
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var tracked = await db.Products.FindAsync(product.Id);
+        if (tracked is null)
+        {
+            return;
+        }
+
+        var usedInOrders = await db.OrderItems.AnyAsync(i => i.ProductId == product.Id);
         if (usedInOrders)
         {
-            product.IsActive = false;
+            tracked.IsActive = false;
             message = "Artikal je korišten u porudžbinama, pa je samo arhiviran.";
         }
         else
         {
-            var inCarts = await Db.CartItems.Where(c => c.ProductId == product.Id).ToListAsync();
-            Db.CartItems.RemoveRange(inCarts);
-            Db.Products.Remove(product);
+            var inCarts = await db.CartItems.Where(c => c.ProductId == product.Id).ToListAsync();
+            db.CartItems.RemoveRange(inCarts);
+            db.Products.Remove(tracked);
             message = "Artikal je obrisan.";
         }
 
-        await Db.SaveChangesAsync();
+        await db.SaveChangesAsync();
         await LoadAsync();
     }
 }

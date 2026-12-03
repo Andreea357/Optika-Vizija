@@ -8,14 +8,14 @@ namespace Optika.Services;
 
 public class CartService
 {
-    private readonly AppDbContext db;
+    private readonly IDbContextFactory<AppDbContext> dbFactory;
     private readonly AuthenticationStateProvider authState;
 
     public event Action? Changed;
 
-    public CartService(AppDbContext db, AuthenticationStateProvider authState)
+    public CartService(IDbContextFactory<AppDbContext> dbFactory, AuthenticationStateProvider authState)
     {
-        this.db = db;
+        this.dbFactory = dbFactory;
         this.authState = authState;
     }
 
@@ -33,7 +33,9 @@ public class CartService
             return new List<CartItem>();
         }
 
+        await using var db = await dbFactory.CreateDbContextAsync();
         return await db.CartItems
+            .AsNoTracking()
             .Include(c => c.Product)
             .ThenInclude(p => p.Category)
             .Where(c => c.UserId == userId)
@@ -49,6 +51,7 @@ public class CartService
             return 0;
         }
 
+        await using var db = await dbFactory.CreateDbContextAsync();
         return await db.CartItems.Where(c => c.UserId == userId).SumAsync(c => c.Quantity);
     }
 
@@ -66,6 +69,7 @@ public class CartService
             return;
         }
 
+        await using var db = await dbFactory.CreateDbContextAsync();
         var product = await db.Products.FindAsync(productId);
         if (product is null || !product.IsActive || product.Stock <= 0)
         {
@@ -93,6 +97,7 @@ public class CartService
             return;
         }
 
+        await using var db = await dbFactory.CreateDbContextAsync();
         var item = await db.CartItems
             .Include(c => c.Product)
             .FirstOrDefaultAsync(c => c.Id == cartItemId && c.UserId == userId);
@@ -117,6 +122,7 @@ public class CartService
             return;
         }
 
+        await using var db = await dbFactory.CreateDbContextAsync();
         var item = await db.CartItems.FirstOrDefaultAsync(c => c.Id == cartItemId && c.UserId == userId);
         if (item is null)
         {
@@ -136,6 +142,7 @@ public class CartService
             return;
         }
 
+        await using var db = await dbFactory.CreateDbContextAsync();
         var items = await db.CartItems.Where(c => c.UserId == userId).ToListAsync();
         db.CartItems.RemoveRange(items);
         await db.SaveChangesAsync();

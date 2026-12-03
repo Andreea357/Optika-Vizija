@@ -1,6 +1,6 @@
 @page "/admin/kategorije"
 @attribute [Authorize(Roles = "Admin")]
-@inject AppDbContext Db
+@inject IDbContextFactory<AppDbContext> DbFactory
 
 <PageTitle>Kategorije - Admin</PageTitle>
 
@@ -61,12 +61,28 @@
     protected override async Task OnInitializedAsync() => await LoadAsync();
 
     private async Task LoadAsync()
-        => categories = await Db.Categories.Include(c => c.Products).OrderBy(c => c.Name).ToListAsync();
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        categories = await db.Categories
+            .AsNoTracking()
+            .Include(c => c.Products)
+            .OrderBy(c => c.Name)
+            .ToListAsync();
+    }
 
     private async Task SaveCategory(Category category)
     {
-        category.Slug = SlugHelper.Create(category.Name);
-        await Db.SaveChangesAsync();
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var tracked = await db.Categories.FindAsync(category.Id);
+        if (tracked is null)
+        {
+            return;
+        }
+
+        tracked.Name = category.Name;
+        tracked.Description = category.Description;
+        tracked.Slug = SlugHelper.Create(category.Name);
+        await db.SaveChangesAsync();
         message = "Kategorija je sačuvana.";
     }
 
@@ -78,13 +94,14 @@
             return;
         }
 
-        Db.Categories.Add(new Category
+        await using var db = await DbFactory.CreateDbContextAsync();
+        db.Categories.Add(new Category
         {
             Name = newName.Trim(),
             Slug = SlugHelper.Create(newName),
             Description = string.IsNullOrWhiteSpace(newDescription) ? null : newDescription.Trim()
         });
-        await Db.SaveChangesAsync();
+        await db.SaveChangesAsync();
         newName = string.Empty;
         newDescription = string.Empty;
         message = "Kategorija je dodana.";
@@ -93,14 +110,21 @@
 
     private async Task DeleteCategory(Category category)
     {
-        if (category.Products.Count > 0)
+        await using var db = await DbFactory.CreateDbContextAsync();
+        if (await db.Products.AnyAsync(p => p.CategoryId == category.Id))
         {
             message = "Kategorija ima artikle i ne može se obrisati. Prvo premjestite artikle.";
             return;
         }
 
-        Db.Categories.Remove(category);
-        await Db.SaveChangesAsync();
+        var tracked = await db.Categories.FindAsync(category.Id);
+        if (tracked is null)
+        {
+            return;
+        }
+
+        db.Categories.Remove(tracked);
+        await db.SaveChangesAsync();
         message = "Kategorija je obrisana.";
         await LoadAsync();
     }

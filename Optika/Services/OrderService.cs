@@ -7,20 +7,20 @@ namespace Optika.Services;
 
 public class OrderService
 {
-    private readonly AppDbContext db;
+    private readonly IDbContextFactory<AppDbContext> dbFactory;
     private readonly CartService cart;
     private readonly IConfiguration configuration;
     private readonly OrderNotificationService notifications;
     private readonly ILogger<OrderService> logger;
 
     public OrderService(
-        AppDbContext db,
+        IDbContextFactory<AppDbContext> dbFactory,
         CartService cart,
         IConfiguration configuration,
         OrderNotificationService notifications,
         ILogger<OrderService> logger)
     {
-        this.db = db;
+        this.dbFactory = dbFactory;
         this.cart = cart;
         this.configuration = configuration;
         this.notifications = notifications;
@@ -42,6 +42,13 @@ public class OrderService
         {
             throw new InvalidOperationException("Korpa je prazna.");
         }
+
+        await using var db = await dbFactory.CreateDbContextAsync();
+
+        var productIds = items.Select(i => i.ProductId).Distinct().ToList();
+        var products = await db.Products
+            .Where(p => productIds.Contains(p.Id))
+            .ToDictionaryAsync(p => p.Id);
 
         var order = new Order
         {
@@ -69,43 +76,60 @@ public class OrderService
                 Quantity = item.Quantity
             });
 
-            item.Product.Stock = Math.Max(0, item.Product.Stock - item.Quantity);
+            if (products.TryGetValue(item.ProductId, out var product))
+            {
+                product.Stock = Math.Max(0, product.Stock - item.Quantity);
+            }
         }
 
         db.Orders.Add(order);
-        await cart.ClearAsync();
         await db.SaveChangesAsync();
+        await cart.ClearAsync();
 
         NotifyAdmin(order);
         return order;
     }
 
-    public Task<List<Order>> GetUserOrdersAsync(string userId)
-        => db.Orders
+    public async Task<List<Order>> GetUserOrdersAsync(string userId)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        return await db.Orders
+            .AsNoTracking()
             .Include(o => o.Items)
             .Where(o => o.UserId == userId)
             .OrderByDescending(o => o.Id)
             .ToListAsync();
+    }
 
-    public Task<List<Order>> GetAllOrdersAsync(OrderStatus? status = null)
+    public async Task<List<Order>> GetAllOrdersAsync(OrderStatus? status = null)
     {
-        var query = db.Orders.Include(o => o.Items).Include(o => o.User).AsQueryable();
+        await using var db = await dbFactory.CreateDbContextAsync();
+        var query = db.Orders
+            .AsNoTracking()
+            .Include(o => o.Items)
+            .Include(o => o.User)
+            .AsQueryable();
         if (status.HasValue)
         {
             query = query.Where(o => o.Status == status.Value);
         }
 
-        return query.OrderByDescending(o => o.Id).ToListAsync();
+        return await query.OrderByDescending(o => o.Id).ToListAsync();
     }
 
-    public Task<Order?> GetOrderAsync(int id)
-        => db.Orders
+    public async Task<Order?> GetOrderAsync(int id)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        return await db.Orders
+            .AsNoTracking()
             .Include(o => o.Items)
             .Include(o => o.User)
             .FirstOrDefaultAsync(o => o.Id == id);
+    }
 
     public async Task UpdateStatusAsync(int id, OrderStatus status)
     {
+        await using var db = await dbFactory.CreateDbContextAsync();
         var order = await db.Orders.FindAsync(id);
         if (order is null)
         {
@@ -117,8 +141,11 @@ public class OrderService
         notifications.NotifyOrderChanged();
     }
 
-    public Task<int> CountNewOrdersAsync()
-        => db.Orders.CountAsync(o => o.Status == OrderStatus.Nova);
+    public async Task<int> CountNewOrdersAsync()
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        return await db.Orders.CountAsync(o => o.Status == OrderStatus.Nova);
+    }
 
     private void NotifyAdmin(Order order)
     {

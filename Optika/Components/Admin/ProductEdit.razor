@@ -2,7 +2,7 @@
 @page "/admin/artikli/{Id:int}"
 @using System.ComponentModel.DataAnnotations
 @attribute [Authorize(Roles = "Admin")]
-@inject AppDbContext Db
+@inject IDbContextFactory<AppDbContext> DbFactory
 @inject IWebHostEnvironment WebEnv
 @inject NavigationManager Nav
 
@@ -90,10 +90,13 @@
 
     protected override async Task OnInitializedAsync()
     {
-        categories = await Db.Categories.OrderBy(c => c.Name).ToListAsync();
+        await using var db = await DbFactory.CreateDbContextAsync();
+        categories = await db.Categories.AsNoTracking().OrderBy(c => c.Name).ToListAsync();
         if (Id.HasValue)
         {
-            var existing = await Db.Products.FindAsync(Id.Value);
+            var existing = await db.Products
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == Id.Value);
             if (existing is not null)
             {
                 product = existing;
@@ -146,15 +149,20 @@
 
         product.Slug = SlugHelper.Create(product.Name);
 
-        if (isNew)
-        {
-            product.CreatedAt = DateTime.UtcNow;
-            Db.Products.Add(product);
-        }
-
         try
         {
-            await Db.SaveChangesAsync();
+            await using var db = await DbFactory.CreateDbContextAsync();
+            if (isNew)
+            {
+                product.CreatedAt = DateTime.UtcNow;
+                db.Products.Add(product);
+            }
+            else
+            {
+                db.Products.Update(product);
+            }
+
+            await db.SaveChangesAsync();
             Nav.NavigateTo("/admin/artikli");
         }
         catch (Exception ex)
