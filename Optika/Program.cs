@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Optika.Components;
 using Optika.Data;
 using Optika.Models;
@@ -8,15 +9,74 @@ using Optika.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+// Lokalno ostaje SQLite. U produkciji se koristi baza van kontejnera:
+// SQL Server preko ConnectionStrings__SqlServer ili PostgreSQL preko DATABASE_URL.
+var sqliteConnection = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? "Data Source=vizija.db";
+var sqlServerConnection = builder.Configuration.GetConnectionString("SqlServer")
+    ?? builder.Configuration["SqlServer:ConnectionString"];
+var postgresConnection = builder.Configuration["DATABASE_URL"]
+    ?? builder.Configuration.GetConnectionString("Postgres");
+var configuredProvider = builder.Configuration["Database:Provider"];
 
-builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
+var providerKey = !string.IsNullOrWhiteSpace(configuredProvider)
+    ? configuredProvider.ToLowerInvariant()
+    : !string.IsNullOrWhiteSpace(sqlServerConnection) ? "sqlserver"
+    : !string.IsNullOrWhiteSpace(postgresConnection) ? "postgres"
+    : "sqlite";
 
-// Ključevi za antiforgery i auth kolače moraju preživjeti redeploy.
-var keysPath = builder.Configuration["DataProtection:KeysPath"] ?? "dpkeys";
-Directory.CreateDirectory(keysPath);
-builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+if (providerKey is "sqlserver" && string.IsNullOrWhiteSpace(sqlServerConnection))
+{
+    throw new InvalidOperationException("Database:Provider=SqlServer, ali ConnectionStrings__SqlServer nije postavljen.");
+}
+
+if (providerKey is "postgres" or "postgresql" && string.IsNullOrWhiteSpace(postgresConnection))
+{
+    throw new InvalidOperationException("Database:Provider=Postgres, ali DATABASE_URL nije postavljen.");
+}
+
+// U kontejneru SQLite nije trajno rješenje: baza se briše pri svakom redeployu.
+// Zato deploy mora koristiti SQL Server ili PostgreSQL.
+var runningInContainer = string.Equals(
+    builder.Configuration["DOTNET_RUNNING_IN_CONTAINER"], "true", StringComparison.OrdinalIgnoreCase);
+if (runningInContainer && providerKey is "sqlite")
+{
+    throw new InvalidOperationException(
+        "Aplikacija radi u kontejneru bez trajne baze. Postavi ConnectionStrings__SqlServer " +
+        "(SQL Server) ili DATABASE_URL (PostgreSQL) prije deploya.");
+}
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+{
+    switch (providerKey)
+    {
+        case "sqlserver":
+            options.UseSqlServer(sqlServerConnection);
+            break;
+        case "postgres":
+        case "postgresql":
+            options.UseNpgsql(ToNpgsqlConnectionString(postgresConnection!));
+            break;
+        default:
+            options.UseSqlite(sqliteConnection);
+            break;
+    }
+});
+
+// Lokalno zadržavamo dosadašnje SQLite ključeve na disku da ne mijenjamo
+// shemu postojeće baze. U produkciji (SQL Server/Postgres) ključevi idu u bazu
+// i preživljavaju redeploy bez filesystem volumena.
+var dataProtection = builder.Services.AddDataProtection();
+if (providerKey is "sqlserver" or "postgres" or "postgresql")
+{
+    dataProtection.PersistKeysToDbContext<AppDbContext>();
+}
+else
+{
+    var keysPath = builder.Configuration["DataProtection:KeysPath"] ?? "dpkeys";
+    Directory.CreateDirectory(keysPath);
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+}
 
 builder.Services
     .AddIdentity<ApplicationUser, IdentityRole>(options =>
@@ -289,4 +349,26 @@ static string SafeReturnUrl(string? url)
     }
 
     return url;
+}
+
+static string ToNpgsqlConnectionString(string value)
+{
+    if (!value.Contains("://", StringComparison.Ordinal))
+    {
+        return value;
+    }
+
+    var uri = new Uri(value);
+    var userInfo = uri.UserInfo.Split(':', 2);
+    var builder = new NpgsqlConnectionStringBuilder
+    {
+        Host = uri.Host,
+        Port = uri.Port > 0 ? uri.Port : 5432,
+        Database = uri.AbsolutePath.TrimStart('/'),
+        Username = Uri.UnescapeDataString(userInfo[0]),
+        Password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : string.Empty,
+        SslMode = SslMode.Require
+    };
+
+    return builder.ConnectionString;
 }

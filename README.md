@@ -91,10 +91,27 @@ Repo sadrži `Dockerfile`, pa Railway koristi Docker build (ne automatsku detekc
 
 1. Novi projekat → **Deploy from GitHub repo** → `Andreea357/Optika-Vizija`.
 2. Admin pristup koristi fiksne demo podatke iz `DbInitializer.cs` (`admin` / `Vizija2026!`), pa `Admin__Password` nije obavezan.
-
-3. U *Settings → Volumes* dodaj volumen mountovan na `/data` da baza `vizija.db` i Data Protection ključevi (`/data/dpkeys`) ostanu sačuvani pri redeployu. Bez toga će antiforgery tokeni i prijave isticati pri svakom novom deployu.
+3. Poveži **trajnu bazu van kontejnera** (vidi dolje). U kontejneru SQLite nije dozvoljen jer se briše pri svakom redeployu.
 4. U *Settings → Domains* generiši `*.railway.app` domen ili poveži svoj.
 
-Ako ne dodaš volumen, baza radi ali se briše pri svakom novom deployu. Slike uploadovane preko admin panela čuvaju se u `wwwroot/slike` unutar kontejnera i takođe se brišu pri redeployu, osim ako se taj folder takođe ne mountuje na volumen.
+### Trajna baza (SQL Server ili PostgreSQL)
+
+**SQL Server** — u Railway varijable dodaj:
+
+```text
+ConnectionStrings__SqlServer=Server=tvoj-server,1433;Database=OptikaVizija;User Id=korisnik;Password=lozinka;TrustServerCertificate=True;Encrypt=True
+```
+
+**PostgreSQL** — dovoljno je dodati `DATABASE_URL` (Railway ga automatski postavlja za Postgres servis), npr.:
+
+```text
+DATABASE_URL=postgresql://korisnik:lozinka@host:5432/railway
+```
+
+Ako su postavljena oba, SQL Server ima prioritet. Može se eksplicitno izabrati i sa `Database__Provider=SqlServer` ili `Database__Provider=Postgres`.
+
+Pri prvom pokretanju aplikacija sama kreira sve tabele u izabranoj bazi, uključujući `DataProtectionKeys`, pa registracije, porudžbine i prijave ostaju sačuvani i poslije novog deploya. Lokalno se i dalje koristi SQLite (`Optika/vizija.db`) i ključevi u `dpkeys/`.
+
+Slike uploadovane preko admin panela čuvaju se u `wwwroot/slike` unutar kontejnera i brišu se pri redeployu; ako je to potrebno, mountuj volumen na `/app/wwwroot/slike`.
 
 Lokalno se i dalje koristi `Optika.sln` / `Optika/Optika.csproj`; stari `.slnx` je uklonjen jer ga .NET 8 SDK ne podržava.
