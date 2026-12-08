@@ -39,7 +39,7 @@
                 </label>
             </div>
 
-            <label>Opis
+            <label>Opis (opciono)
                 <textarea class="input" rows="4" @bind="product.Description" placeholder="Kratak opis artikla..."></textarea>
             </label>
 
@@ -147,6 +147,8 @@
         saving = true;
         errorMessage = null;
 
+        // Prazan opis se snima kao prazan tekst, bez obavezne validacije.
+        product.Description ??= string.Empty;
         product.Slug = SlugHelper.Create(product.Name);
 
         try

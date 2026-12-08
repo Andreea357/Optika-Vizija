@@ -11,7 +11,7 @@ public class Product
 
     public string Slug { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Unesite opis.")]
+    // Opis nije obavezan pri dodavanju artikla.
     public string Description { get; set; } = string.Empty;
 
     [Range(0.01, 10000, ErrorMessage = "Cijena mora biti veća od 0.")]

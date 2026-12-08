@@ -38,7 +38,7 @@ public class CatalogService
             var term = search.Trim().ToLower();
             query = query.Where(p =>
                 p.Name.ToLower().Contains(term) ||
-                p.Description.ToLower().Contains(term) ||
+                (p.Description ?? string.Empty).ToLower().Contains(term) ||
                 p.Category.Name.ToLower().Contains(term));
         }
 
