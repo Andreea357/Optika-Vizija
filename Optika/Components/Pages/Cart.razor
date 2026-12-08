@@ -38,7 +38,7 @@
                 {
                     <div class="cart-row">
                         <a href="/artikal/@item.Product.Slug" class="cart-thumb">
-                            <img src="@item.Product.ImageUrl" alt="@item.Product.Name" />
+                            <img src="@item.Product.ImageUrl" alt="@item.Product.Name" onerror="this.onerror=null;this.src='/slike/proizvod.svg';" />
                         </a>
                         <div class="cart-info">
                             <a href="/artikal/@item.Product.Slug" class="cart-name">@item.Product.Name</a>

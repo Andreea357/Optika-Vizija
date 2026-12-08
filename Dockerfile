@@ -13,7 +13,9 @@ WORKDIR /app
 COPY --from=build /app/publish .
 
 # Uploadovane slike moraju biti upisive u kontejneru.
-RUN mkdir -p /app/wwwroot/slike && chmod -R 777 /app/wwwroot/slike
+# Ugrađene slike ostaju u /app/wwwroot/slike, a nove se snimaju u /app/wwwroot/uploads
+# da bi se na Railwayju mogao mountovati volume bez sakrivanja logo/placeholder fajlova.
+RUN mkdir -p /app/wwwroot/uploads && chmod -R 777 /app/wwwroot/uploads
 
 ENV ASPNETCORE_URLS=http://0.0.0.0:8080 \
     Admin__Email=admin@vizija.ba

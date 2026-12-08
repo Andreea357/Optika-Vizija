@@ -20,7 +20,7 @@
 
         <div class="details-grid">
             <div class="details-image">
-                <img src="@product.ImageUrl" alt="@product.Name" />
+                <img src="@product.ImageUrl" alt="@product.Name" onerror="this.onerror=null;this.src='/slike/proizvod.svg';" />
             </div>
             <div class="details-info">
                 <span class="product-category">@product.Category.Name</span>

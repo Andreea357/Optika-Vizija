@@ -16,6 +16,10 @@ obj/
 # Data Protection keys
 dpkeys/
 
+# Uploadovane slike (lokalno/produkcija)
+Optika/wwwroot/uploads/*
+!Optika/wwwroot/uploads/.gitkeep
+
 # User-specific files
 *.user
 *.suo

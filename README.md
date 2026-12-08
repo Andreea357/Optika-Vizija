@@ -112,6 +112,6 @@ Ako su postavljena oba, SQL Server ima prioritet. Može se eksplicitno izabrati 
 
 Pri prvom pokretanju aplikacija sama kreira sve tabele u izabranoj bazi, uključujući `DataProtectionKeys`, pa registracije, porudžbine i prijave ostaju sačuvani i poslije novog deploya. Lokalno se i dalje koristi SQLite (`Optika/vizija.db`) i ključevi u `dpkeys/`.
 
-Slike uploadovane preko admin panela čuvaju se u `wwwroot/slike` unutar kontejnera i brišu se pri redeployu; ako je to potrebno, mountuj volumen na `/app/wwwroot/slike`.
+Slike uploadovane preko admin panela čuvaju se u `wwwroot/uploads` unutar kontejnera i brišu se pri redeployu; ako je to potrebno, mountuj volumen na `/app/wwwroot/uploads`. Ugrađene slike (logo i placeholderi) ostaju u `/app/wwwroot/slike` i ne smiju se prekrivati volumeno. Ako slika iz baze ne postoji na disku, stranice prikazuju `/slike/proizvod.svg`.
 
 Lokalno se i dalje koristi `Optika.sln` / `Optika/Optika.csproj`; stari `.slnx` je uklonjen jer ga .NET 8 SDK ne podržava.

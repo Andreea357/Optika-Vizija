@@ -60,7 +60,7 @@
             @if (!string.IsNullOrEmpty(product.ImageUrl))
             {
                 <div class="image-preview">
-                    <img src="@product.ImageUrl" alt="Pregled slike" />
+                    <img src="@product.ImageUrl" alt="Pregled slike" onerror="this.onerror=null;this.src='/slike/proizvod.svg';" />
                     <span>@product.ImageUrl</span>
                 </div>
             }
@@ -124,7 +124,9 @@
             return;
         }
 
-        var folder = Path.Combine(WebEnv.WebRootPath, "slike");
+        // Upload ide u /wwwroot/uploads (poseban folder od ugrađenih /slike slika),
+        // da bi se na Railwayju mogao mountovati volume bez sakrivanja logo/placeholder fajlova.
+        var folder = Path.Combine(WebEnv.WebRootPath, "uploads");
         Directory.CreateDirectory(folder);
         var fileName = $"artikal-{Guid.NewGuid():N}{extension}";
 
@@ -133,7 +135,7 @@
             await using var stream = File.Create(Path.Combine(folder, fileName));
             await using var input = file.OpenReadStream(2_000_000);
             await input.CopyToAsync(stream);
-            product.ImageUrl = "/slike/" + fileName;
+            product.ImageUrl = "/uploads/" + fileName;
             errorMessage = null;
         }
         catch (Exception ex)

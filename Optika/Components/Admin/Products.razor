@@ -30,7 +30,7 @@
                 @foreach (var product in products)
                 {
                     <tr>
-                        <td><img src="@product.ImageUrl" class="table-thumb" alt="" /></td>
+                        <td><img src="@product.ImageUrl" class="table-thumb" alt="" onerror="this.onerror=null;this.src='/slike/proizvod.svg';" /></td>
                         <td><strong>@product.Name</strong></td>
                         <td>@product.Category.Name</td>
                         <td>@product.Price.ToString("0.00") KM</td>
