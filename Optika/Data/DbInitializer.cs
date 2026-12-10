@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Optika.Models;
@@ -7,9 +6,6 @@ namespace Optika.Data;
 
 public static class DbInitializer
 {
-    // Demo admin pristup. Promijeni prije stvarnog produkcijskog korištenja.
-    private const string AdminPassword = "Vizija2026!";
-
     public static async Task SeedAsync(IServiceProvider services, IConfiguration configuration)
     {
         using var scope = services.CreateScope();
@@ -29,9 +25,16 @@ public static class DbInitializer
 
         var userManager = scoped.GetRequiredService<UserManager<ApplicationUser>>();
         var adminEmail = configuration["Admin:Email"] ?? "admin@vizija.ba";
+        var adminPassword = configuration["Admin:Password"];
         var admin = await userManager.FindByEmailAsync(adminEmail);
         if (admin is null)
         {
+            if (string.IsNullOrWhiteSpace(adminPassword))
+            {
+                throw new InvalidOperationException(
+                    "Admin nalog ne postoji. Postavi Admin__Email i Admin__Password varijable prije prvog pokretanja.");
+            }
+
             admin = new ApplicationUser
             {
                 UserName = adminEmail,
@@ -40,7 +43,7 @@ public static class DbInitializer
                 FullName = "Administrator Vizija"
             };
 
-            var result = await userManager.CreateAsync(admin, AdminPassword);
+            var result = await userManager.CreateAsync(admin, adminPassword);
             if (!result.Succeeded)
             {
                 throw new InvalidOperationException(
@@ -53,14 +56,17 @@ public static class DbInitializer
             await userManager.AddToRoleAsync(admin, "Admin");
         }
 
-        // Lozinka se vraća na poznatu vrijednost pri svakom pokretanju,
-        // kako admin pristup ne bi zavisio od Railway varijabli ili volumena.
-        var resetToken = await userManager.GeneratePasswordResetTokenAsync(admin);
-        var passwordResult = await userManager.ResetPasswordAsync(admin, resetToken, AdminPassword);
-        if (!passwordResult.Succeeded)
+        // Lozinka se mijenja samo kada je eksplicitno postavljena kroz konfiguraciju.
+        // Time se izbjegava hardkodirana lozinka u kodu.
+        if (!string.IsNullOrWhiteSpace(adminPassword))
         {
-            throw new InvalidOperationException(
-                "Ne mogu da postavim admin lozinku: " + string.Join(", ", passwordResult.Errors.Select(e => e.Description)));
+            var resetToken = await userManager.GeneratePasswordResetTokenAsync(admin);
+            var passwordResult = await userManager.ResetPasswordAsync(admin, resetToken, adminPassword);
+            if (!passwordResult.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    "Ne mogu da postavim admin lozinku: " + string.Join(", ", passwordResult.Errors.Select(e => e.Description)));
+            }
         }
 
         if (await db.Categories.AnyAsync())

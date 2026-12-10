@@ -6,7 +6,7 @@ Web aplikacija za optičku radnju „Vizija“: katalog artikala, korisnički na
 
 - C# / Blazor Web App (Interactive Server), .NET 8
 - ASP.NET Core Identity (kupci i admin uloga)
-- SQLite + EF Core (baza se kreira i popunjava testnim podacima pri prvom pokretanju)
+- EF Core: SQLite lokalno, PostgreSQL (Railway) u produkciji
 
 ## Pokretanje
 
@@ -21,10 +21,17 @@ Aplikacija se otvara na adresi koju ispiše konzola (npr. `https://localhost:500
 
 ## Admin pristup
 
-- **Korisničko ime:** `admin` (ili `admin@vizija.ba`)
-- **Lozinka:** `Vizija2026!`
+Admin podaci se **ne prikazuju na stranici za prijavu** i ne nalaze se u kodu.
+Postavljaju se kroz konfiguraciju:
 
-Lozinka se postavlja pri svakom pokretanju u `DbInitializer.cs`, pa radi i na lokalnoj bazi i na Railwayju bez dodatnih varijabli. Za produkciju je obavezno promijeni.
+```text
+Admin__Email=admin@tvoj-domen.ba
+Admin__Password=tvoja-jaka-lozinka
+```
+
+Na Railwayju ih dodaj u servis `Optika-Vizija` → **Variables**. Ako je
+`Admin__Password` postavljen, aplikacija pri pokretanju uskladi admin lozinku
+sa tom vrijednošću. Ako admin nalog još ne postoji, oba podatka su obavezna.
 
 Nakon prijave u meniju se pojavljuje **Admin**. Tamo možeš dodavati, mijenjati i arhivirati artikle, uređivati kategorije i mijenjati status porudžbina. Prilikom dodavanja artikla biraš kategoriju (naočare, sunčane naočare, kontaktna sočiva, dodaci), cijenu, opis, zalihu, status i sliku.
 
@@ -72,7 +79,7 @@ Railway blokira odlazne SMTP portove (587/465), pa se u produkciji koristi Resen
 
 ## Statusi porudžbine
 
-`Nova` → `UPripremi` → `Poslato` → `Isporuceno`, uz mogućnost `Otkazano`. Status mijenja admin u panelu za detalje porudžbine.
+`Nova` → `Odobreno` / `UPripremi` → `Poslato` → `Isporuceno`, uz mogućnost `Otkazano`. Status mijenja admin u panelu za detalje porudžbine. Kada status pređe na `Odobreno`, kupac dobija email obavještenje.
 
 ## Git profil
 
@@ -90,7 +97,7 @@ Globalni profil na mašini nije mijenjan.
 Repo sadrži `Dockerfile`, pa Railway koristi Docker build (ne automatsku detekciju rješenja).
 
 1. Novi projekat → **Deploy from GitHub repo** → `Andreea357/Optika-Vizija`.
-2. Admin pristup koristi fiksne demo podatke iz `DbInitializer.cs` (`admin` / `Vizija2026!`), pa `Admin__Password` nije obavezan.
+2. Postavi `Admin__Email` i `Admin__Password` u Railway varijable (admin podaci se ne nalaze u kodu).
 3. Poveži **trajnu bazu van kontejnera** (vidi dolje). U kontejneru SQLite nije dozvoljen jer se briše pri svakom redeployu.
 4. U *Settings → Domains* generiši `*.railway.app` domen ili poveži svoj.
 

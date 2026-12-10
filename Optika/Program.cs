@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.DataProtection;
+﻿using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -89,12 +90,17 @@ builder.Services
     {
         // Prijavu ručno kontrolišemo u endpointu: dozvoljena je samo nakon potvrde emaila.
         options.SignIn.RequireConfirmedAccount = false;
-        options.Password.RequireDigit = false;
+        options.Password.RequireDigit = true;
         options.Password.RequireLowercase = false;
         options.Password.RequireUppercase = false;
         options.Password.RequireNonAlphanumeric = false;
-        options.Password.RequiredLength = 6;
+        options.Password.RequiredLength = 8;
         options.User.RequireUniqueEmail = true;
+
+        // Zaštita od pogađanja lozinke.
+        options.Lockout.AllowedForNewUsers = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
     })
     .AddEntityFrameworkStores<AppDbContext>()
     .AddRoles<IdentityRole>()
@@ -103,7 +109,17 @@ builder.Services
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/prijava";
-    options.AccessDeniedPath = "/prijava";
+    options.AccessDeniedPath = "/zabranjen-pristup";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.ExpireTimeSpan = TimeSpan.FromHours(12);
+    options.SlidingExpiration = true;
+
+    // Lokalno radi preko HTTP-a, a u produkciji cookie smije ići samo preko HTTPS-a.
+    if (!builder.Environment.IsDevelopment())
+    {
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    }
 });
 
 builder.Services.AddCascadingAuthenticationState();
@@ -135,10 +151,16 @@ await DbInitializer.SeedAsync(app.Services, builder.Configuration);
 // jer Identity mora da upiše cookie u HttpContext prije nego što odgovor počne.
 app.MapPost("/auth/login", async (
     HttpContext context,
+    IAntiforgery antiforgery,
     UserManager<ApplicationUser> users,
     SignInManager<ApplicationUser> signIn,
     IConfiguration configuration) =>
 {
+    if (!await IsAntiforgeryValidAsync(context, antiforgery))
+    {
+        return Results.BadRequest("Neispravan ili istekao zahtjev. Osvježite stranicu i pokušajte ponovo.");
+    }
+
     var form = await context.Request.ReadFormAsync();
     var email = form["email"].ToString().Trim();
     if (string.Equals(email, "admin", StringComparison.OrdinalIgnoreCase))
@@ -152,7 +174,7 @@ app.MapPost("/auth/login", async (
 
     var user = await users.FindByEmailAsync(email);
     if (user is null ||
-        !(await signIn.CheckPasswordSignInAsync(user, password, lockoutOnFailure: false)).Succeeded)
+        !(await signIn.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true)).Succeeded)
     {
         return Results.Redirect(
             $"/prijava?error={Uri.EscapeDataString("Pogrešan email ili lozinka.")}" +
@@ -182,11 +204,17 @@ app.MapPost("/auth/login", async (
 
 app.MapPost("/auth/register", async (
     HttpContext context,
+    IAntiforgery antiforgery,
     UserManager<ApplicationUser> users,
     SignInManager<ApplicationUser> signIn,
     IAppEmailSender emailSender,
     IConfiguration configuration) =>
 {
+    if (!await IsAntiforgeryValidAsync(context, antiforgery))
+    {
+        return Results.BadRequest("Neispravan ili istekao zahtjev. Osvježite stranicu i pokušajte ponovo.");
+    }
+
     var form = await context.Request.ReadFormAsync();
     var email = form["email"].ToString();
     var password = form["password"].ToString();
@@ -231,9 +259,15 @@ app.MapPost("/auth/register", async (
 
 app.MapPost("/auth/confirm", async (
     HttpContext context,
+    IAntiforgery antiforgery,
     UserManager<ApplicationUser> users,
     SignInManager<ApplicationUser> signIn) =>
 {
+    if (!await IsAntiforgeryValidAsync(context, antiforgery))
+    {
+        return Results.BadRequest("Neispravan ili istekao zahtjev. Osvježite stranicu i pokušajte ponovo.");
+    }
+
     var form = await context.Request.ReadFormAsync();
     var email = form["email"].ToString();
     var code = form["code"].ToString().Trim().Replace(" ", "").Replace("-", "");
@@ -263,9 +297,15 @@ app.MapPost("/auth/confirm", async (
 
 app.MapPost("/auth/resend", async (
     HttpContext context,
+    IAntiforgery antiforgery,
     UserManager<ApplicationUser> users,
     IAppEmailSender emailSender) =>
 {
+    if (!await IsAntiforgeryValidAsync(context, antiforgery))
+    {
+        return Results.BadRequest("Neispravan ili istekao zahtjev. Osvježite stranicu i pokušajte ponovo.");
+    }
+
     var form = await context.Request.ReadFormAsync();
     var email = form["email"].ToString();
 
@@ -279,41 +319,18 @@ app.MapPost("/auth/resend", async (
     return Results.Redirect($"/potvrda?email={Uri.EscapeDataString(email)}&sent=true");
 });
 
-app.MapPost("/auth/logout", async (SignInManager<ApplicationUser> signIn) =>
+app.MapPost("/auth/logout", async (
+    HttpContext context,
+    IAntiforgery antiforgery,
+    SignInManager<ApplicationUser> signIn) =>
 {
+    if (!await IsAntiforgeryValidAsync(context, antiforgery))
+    {
+        return Results.BadRequest("Neispravan ili istekao zahtjev. Osvježite stranicu i pokušajte ponovo.");
+    }
+
     await signIn.SignOutAsync();
     return Results.Redirect("/");
-});
-
-// Privremena dijagnostika slanja emaila; uklanja se nakon rješavanja SMTP problema.
-app.MapGet("/auth/email-test", async (string to, IAppEmailSender emailSender) =>
-{
-    if (!System.Net.Mail.MailAddress.TryCreate(to, out _))
-    {
-        return Results.BadRequest("Neispravna email adresa.");
-    }
-
-    var resendKey = Environment.GetEnvironmentVariables()
-        .Cast<System.Collections.DictionaryEntry>()
-        .Where(entry => entry.Key?.ToString()?.Contains("resend", StringComparison.OrdinalIgnoreCase) == true)
-        .Select(entry =>
-        {
-            var value = entry.Value?.ToString();
-            var state = string.IsNullOrWhiteSpace(value) ? "PRAZAN" : $"postavljen({value.Length})";
-            return $"{entry.Key}={state}";
-        })
-        .ToArray();
-    var resendState = resendKey.Length == 0 ? "NEMA Resend varijabli" : string.Join(", ", resendKey);
-
-    try
-    {
-        await emailSender.SendAsync(to, "Test - Optika Vizija", "Ovo je test poruke za provjeru SMTP podešavanja.");
-        return Results.Text($"Resend varijable: {resendState}\nOK: email je poslan.");
-    }
-    catch (Exception exception)
-    {
-        return Results.Text($"Resend varijable: {resendState}\nGREŠKA: {exception}");
-    }
 });
 
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
@@ -344,6 +361,19 @@ static async Task SendConfirmationCodeAsync(
     catch (Exception exception)
     {
         Console.WriteLine($"EMAIL GREŠKA za {user.Email}: {exception.GetType().Name}: {exception.Message}");
+    }
+}
+
+static async Task<bool> IsAntiforgeryValidAsync(HttpContext context, IAntiforgery antiforgery)
+{
+    try
+    {
+        await antiforgery.ValidateRequestAsync(context);
+        return true;
+    }
+    catch (AntiforgeryValidationException)
+    {
+        return false;
     }
 }
 
