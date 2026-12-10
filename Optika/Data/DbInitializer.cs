@@ -64,8 +64,12 @@ public static class DbInitializer
             var passwordResult = await userManager.ResetPasswordAsync(admin, resetToken, adminPassword);
             if (!passwordResult.Succeeded)
             {
-                throw new InvalidOperationException(
-                    "Ne mogu da postavim admin lozinku: " + string.Join(", ", passwordResult.Errors.Select(e => e.Description)));
+                // Aplikacija ne smije pasti zbog neispravne Admin__Password varijable.
+                // Ostaje važeća stara lozinka, a greška se jasno bilježi u logu.
+                var logger = scoped.GetRequiredService<ILoggerFactory>().CreateLogger("Optika.Data.DbInitializer");
+                logger.LogError(
+                    "Admin lozinka nije promijenjena ({Errors}). Ispravi Admin__Password i restartuj aplikaciju.",
+                    string.Join(" ", passwordResult.Errors.Select(e => e.Description)));
             }
         }
 

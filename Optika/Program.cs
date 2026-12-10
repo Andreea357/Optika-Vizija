@@ -90,7 +90,7 @@ builder.Services
     {
         // Prijavu ručno kontrolišemo u endpointu: dozvoljena je samo nakon potvrde emaila.
         options.SignIn.RequireConfirmedAccount = false;
-        options.Password.RequireDigit = true;
+        options.Password.RequireDigit = false;
         options.Password.RequireLowercase = false;
         options.Password.RequireUppercase = false;
         options.Password.RequireNonAlphanumeric = false;
