@@ -6,7 +6,8 @@ public enum OrderStatus
     UPripremi,
     Poslato,
     Isporuceno,
-    Otkazano
+    Otkazano,
+    Odobreno
 }
 
 public static class OrderStatusExtensions
@@ -18,6 +19,7 @@ public static class OrderStatusExtensions
         OrderStatus.Poslato => "Poslato",
         OrderStatus.Isporuceno => "Isporučeno",
         OrderStatus.Otkazano => "Otkazano",
+        OrderStatus.Odobreno => "Odobreno",
         _ => status.ToString()
     };
 
@@ -28,6 +30,7 @@ public static class OrderStatusExtensions
         OrderStatus.Poslato => "status-poslato",
         OrderStatus.Isporuceno => "status-isporuceno",
         OrderStatus.Otkazano => "status-otkazano",
+        OrderStatus.Odobreno => "status-odobreno",
         _ => "status-nova"
     };
 }
