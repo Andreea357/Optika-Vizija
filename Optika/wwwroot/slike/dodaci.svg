@@ -1,20 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
-  <defs>
-    <radialGradient id="bg" cx="50%" cy="38%" r="72%">
-      <stop offset="0" stop-color="#1a2634"/>
-      <stop offset="1" stop-color="#0b121c"/>
-    </radialGradient>
-  </defs>
-  <rect width="400" height="300" fill="url(#bg)"/>
-  <ellipse cx="200" cy="264" rx="125" ry="12" fill="#070d16"/>
-  <rect x="150" y="90" width="86" height="150" rx="18" fill="#233746" stroke="#8fb3c4" stroke-width="5"/>
-  <rect x="166" y="58" width="54" height="32" rx="8" fill="#2fb8a8"/>
-  <rect x="164" y="132" width="58" height="62" rx="6" fill="#eef4f7" opacity=".85"/>
-  <rect x="174" y="146" width="38" height="6" rx="3" fill="#8ba8b0"/>
-  <rect x="174" y="160" width="28" height="5" rx="2.5" fill="#b4c5ca"/>
+  <rect width="400" height="300" fill="#f7f8f8"/>
+  <rect x="150" y="90" width="86" height="150" rx="12" fill="#eef2f1" stroke="#0d7168" stroke-width="4"/>
+  <rect x="166" y="58" width="54" height="32" rx="6" fill="#0d7168"/>
+  <rect x="164" y="132" width="58" height="62" rx="4" fill="#ffffff" stroke="#c8d0ce" stroke-width="2"/>
+  <rect x="174" y="146" width="38" height="6" rx="3" fill="#c8d0ce"/>
+  <rect x="174" y="160" width="28" height="5" rx="2" fill="#dfe4e3"/>
   <g transform="rotate(-12 285 190)">
-    <rect x="255" y="140" width="90" height="72" rx="10" fill="#34566b"/>
-    <rect x="262" y="147" width="76" height="58" rx="6" fill="#4d758c"/>
+    <rect x="255" y="140" width="90" height="72" rx="8" fill="#e5ebe9" stroke="#0d7168" stroke-width="4"/>
+    <rect x="262" y="147" width="76" height="58" rx="4" fill="#ffffff"/>
   </g>
-  <path d="M70 200 Q95 170 125 200 Q100 226 70 200Z" fill="#3f6478"/>
+  <path d="M70 200 Q95 170 125 200 Q100 226 70 200Z" fill="#e5ebe9" stroke="#0d7168" stroke-width="3"/>
 </svg>
