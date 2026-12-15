@@ -3,7 +3,6 @@
 @using System.ComponentModel.DataAnnotations
 @attribute [Authorize(Roles = "Admin")]
 @inject IDbContextFactory<AppDbContext> DbFactory
-@inject IWebHostEnvironment WebEnv
 @inject NavigationManager Nav
 
 <PageTitle>@(isNew ? "Novi artikal" : "Izmjena artikla") - Admin</PageTitle>
@@ -54,14 +53,14 @@
 
             <label>Slika artikla
                 <InputFile class="input" OnChange="OnFileSelected" accept="image/png,image/jpeg,image/webp,image/svg+xml" />
-                <small class="field-hint">Max 2 MB. Ako ne odaberete sliku, ostaje dosadašnja.</small>
+                <small class="field-hint">Max 2 MB. Slika se čuva u bazi i ostaje nakon svakog deploya.</small>
             </label>
 
-            @if (!string.IsNullOrEmpty(product.ImageUrl))
+            @if (pendingImageData is not null || !string.IsNullOrWhiteSpace(product.ImageUrl))
             {
                 <div class="image-preview">
-                    <img src="@product.ImageUrl" alt="Pregled slike" onerror="this.onerror=null;this.src='/slike/proizvod.svg';" />
-                    <span>@product.ImageUrl</span>
+                    <img src="@previewUrl" alt="Pregled slike" onerror="this.onerror=null;this.src='/slike/proizvod.svg';" />
+                    <span>@(pendingImageData is not null ? "Nova slika je spremna za snimanje." : "Slika je sačuvana uz artikal.")</span>
                 </div>
             }
 
@@ -87,16 +86,20 @@
     private bool isNew => Id is null;
     private bool saving;
     private string? errorMessage;
+    private string? pendingImageData;
+
+    private string previewUrl => pendingImageData ?? ProductImage.Url(product);
 
     protected override async Task OnInitializedAsync()
     {
         await using var db = await DbFactory.CreateDbContextAsync();
         categories = await db.Categories.AsNoTracking().OrderBy(c => c.Name).ToListAsync();
+
         if (Id.HasValue)
         {
-            var existing = await db.Products
-                .AsNoTracking()
-                .FirstOrDefaultAsync(p => p.Id == Id.Value);
+            var existing = await ProductImage.SelectWithPublicImage(
+                    db.Products.AsNoTracking().Where(p => p.Id == Id.Value))
+                .FirstOrDefaultAsync();
             if (existing is not null)
             {
                 product = existing;
@@ -105,7 +108,7 @@
         else if (categories.Count > 0)
         {
             product.CategoryId = categories.First().Id;
-            product.ImageUrl = "/slike/proizvod.svg";
+            product.ImageUrl = ProductImage.Placeholder;
         }
     }
 
@@ -117,30 +120,31 @@
             return;
         }
 
-        var extension = Path.GetExtension(file.Name).ToLowerInvariant();
-        if (extension is not (".png" or ".jpg" or ".jpeg" or ".webp" or ".svg"))
+        var extension = Path.GetExtension(file.Name);
+        var contentType = ProductImage.NormalizeContentType(file.ContentType, extension);
+        if (contentType is null)
         {
             errorMessage = "Podržani formati: PNG, JPG, WEBP i SVG.";
             return;
         }
 
-        // Upload ide u /wwwroot/uploads (poseban folder od ugrađenih /slike slika),
-        // da bi se na Railwayju mogao mountovati volume bez sakrivanja logo/placeholder fajlova.
-        var folder = Path.Combine(WebEnv.WebRootPath, "uploads");
-        Directory.CreateDirectory(folder);
-        var fileName = $"artikal-{Guid.NewGuid():N}{extension}";
-
         try
         {
-            await using var stream = File.Create(Path.Combine(folder, fileName));
-            await using var input = file.OpenReadStream(2_000_000);
-            await input.CopyToAsync(stream);
-            product.ImageUrl = "/uploads/" + fileName;
+            await using var input = file.OpenReadStream(ProductImage.MaxBytes);
+            using var memory = new MemoryStream();
+            await input.CopyToAsync(memory);
+            if (memory.Length > ProductImage.MaxBytes)
+            {
+                errorMessage = "Slika je prevelika. Maksimalna veličina je 2 MB.";
+                return;
+            }
+
+            pendingImageData = ProductImage.ToDataUrl(contentType, memory.ToArray());
             errorMessage = null;
         }
         catch (Exception ex)
         {
-            errorMessage = "Greška pri uploadu slike: " + ex.Message;
+            errorMessage = "Greška pri čitanju slike: " + ex.Message;
         }
     }
 
@@ -149,21 +153,46 @@
         saving = true;
         errorMessage = null;
 
-        // Prazan opis se snima kao prazan tekst, bez obavezne validacije.
         product.Description ??= string.Empty;
         product.Slug = SlugHelper.Create(product.Name);
 
         try
         {
             await using var db = await DbFactory.CreateDbContextAsync();
+            Product tracked;
+
             if (isNew)
             {
-                product.CreatedAt = DateTime.UtcNow;
-                db.Products.Add(product);
+                tracked = new Product { CreatedAt = DateTime.UtcNow };
+                db.Products.Add(tracked);
             }
             else
             {
-                db.Products.Update(product);
+                var existing = await db.Products.FindAsync(product.Id);
+                if (existing is null)
+                {
+                    errorMessage = "Artikal više ne postoji.";
+                    saving = false;
+                    return;
+                }
+                tracked = existing;
+            }
+
+            tracked.Name = product.Name;
+            tracked.Slug = product.Slug;
+            tracked.Description = product.Description;
+            tracked.Price = product.Price;
+            tracked.CategoryId = product.CategoryId;
+            tracked.Stock = product.Stock;
+            tracked.IsActive = product.IsActive;
+
+            if (pendingImageData is not null)
+            {
+                tracked.ImageUrl = pendingImageData;
+            }
+            else if (isNew && string.IsNullOrWhiteSpace(tracked.ImageUrl))
+            {
+                tracked.ImageUrl = ProductImage.Placeholder;
             }
 
             await db.SaveChangesAsync();

@@ -33,7 +33,7 @@ Na Railwayju ih dodaj u servis `Optika-Vizija` → **Variables**. Ako je
 `Admin__Password` postavljen, aplikacija pri pokretanju uskladi admin lozinku
 sa tom vrijednošću. Ako admin nalog još ne postoji, oba podatka su obavezna.
 
-Nakon prijave u meniju se pojavljuje **Admin**. Tamo možeš dodavati, mijenjati i arhivirati artikle, uređivati kategorije i mijenjati status porudžbina. Prilikom dodavanja artikla biraš kategoriju (naočare, sunčane naočare, kontaktna sočiva, dodaci), cijenu, opis, zalihu, status i sliku.
+Nakon prijave u meniju se pojavljuje **Admin**. Tamo možeš dodavati, mijenjati i arhivirati artikle, uređivati kategorije i mijenjati status porudžbina. Prilikom dodavanja artikla biraš kategoriju (naočare, sunčane naočare, kontaktna sočiva, dodaci), cijenu, opis, zalihu, status i sliku. Slika se čuva direktno u bazi (do 2 MB), pa ostaje dostupna i nakon novog deploya — nije potreban dodatni volume.
 
 ## Obavještenje o novoj porudžbini
 
@@ -119,6 +119,6 @@ Ako su postavljena oba, SQL Server ima prioritet. Može se eksplicitno izabrati 
 
 Pri prvom pokretanju aplikacija sama kreira sve tabele u izabranoj bazi, uključujući `DataProtectionKeys`, pa registracije, porudžbine i prijave ostaju sačuvani i poslije novog deploya. Lokalno se i dalje koristi SQLite (`Optika/vizija.db`) i ključevi u `dpkeys/`.
 
-Slike uploadovane preko admin panela čuvaju se u `wwwroot/uploads` unutar kontejnera i brišu se pri redeployu; ako je to potrebno, mountuj volumen na `/app/wwwroot/uploads`. Ugrađene slike (logo i placeholderi) ostaju u `/app/wwwroot/slike` i ne smiju se prekrivati volumeno. Ako slika iz baze ne postoji na disku, stranice prikazuju `/slike/proizvod.svg`.
+Slike uploadovane preko admin panela čuvaju se u bazi kao data URL u koloni `ImageUrl`, pa se ne brišu pri redeployu i ne zahtijevaju volumen. Stranice ih učitavaju preko `/slike/artikal/{id}`. Stare slike oblika `/uploads/...` i dalje rade ako im fajlovi postoje; ako ne postoje, prikazuje se `/slike/proizvod.svg`. Ugrađene slike (logo i placeholderi) ostaju u `/app/wwwroot/slike`.
 
 Lokalno se i dalje koristi `Optika.sln` / `Optika/Optika.csproj`; stari `.slnx` je uklonjen jer ga .NET 8 SDK ne podržava.

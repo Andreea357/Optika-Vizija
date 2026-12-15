@@ -40,6 +40,29 @@ public class CartService
             .ThenInclude(p => p.Category)
             .Where(c => c.UserId == userId)
             .OrderBy(c => c.Id)
+            .Select(c => new CartItem
+            {
+                Id = c.Id,
+                UserId = c.UserId,
+                ProductId = c.ProductId,
+                Quantity = c.Quantity,
+                Product = new Product
+                {
+                    Id = c.Product.Id,
+                    Name = c.Product.Name,
+                    Slug = c.Product.Slug,
+                    Description = c.Product.Description,
+                    Price = c.Product.Price,
+                    ImageUrl = c.Product.ImageUrl != null && c.Product.ImageUrl.StartsWith("data:image/")
+                        ? "/slike/artikal/" + c.Product.Id
+                        : (c.Product.ImageUrl ?? ProductImage.Placeholder),
+                    CategoryId = c.Product.CategoryId,
+                    Category = c.Product.Category,
+                    Stock = c.Product.Stock,
+                    IsActive = c.Product.IsActive,
+                    CreatedAt = c.Product.CreatedAt
+                }
+            })
             .ToListAsync();
     }
 

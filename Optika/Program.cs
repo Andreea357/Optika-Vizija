@@ -333,6 +333,34 @@ app.MapPost("/auth/logout", async (
     return Results.Redirect("/");
 });
 
+// Slike artikala čuvaju se u bazi (data URL), pa su dostupne i poslije redeploya.
+// Liste ne vraćaju base64, nego samo pozivaju ovaj endpoint po Id artikla.
+app.MapGet("/slike/artikal/{id:int}", async (
+    HttpContext context,
+    int id,
+    IDbContextFactory<AppDbContext> dbFactory) =>
+{
+    await using var db = await dbFactory.CreateDbContextAsync();
+    var imageUrl = await db.Products
+        .AsNoTracking()
+        .Where(p => p.Id == id)
+        .Select(p => p.ImageUrl)
+        .FirstOrDefaultAsync();
+
+    if (ProductImage.TryParseDataUrl(imageUrl, out var contentType, out var bytes))
+    {
+        context.Response.Headers.CacheControl = "public, max-age=604800";
+        return Results.Bytes(bytes, contentType);
+    }
+
+    if (!string.IsNullOrWhiteSpace(imageUrl) && imageUrl.StartsWith('/'))
+    {
+        return Results.Redirect(imageUrl);
+    }
+
+    return Results.NotFound();
+});
+
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
 app.Run();
