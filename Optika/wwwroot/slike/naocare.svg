@@ -1,12 +1,77 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
-  <rect width="400" height="300" fill="#f5f2ed"/>
-  <g fill="#d9cbbb"><rect x="58" y="112" width="116" height="84" rx="26"/><rect x="226" y="112" width="116" height="84" rx="26"/></g>
-  <g fill="none" stroke="#2dc4b8" stroke-width="9" stroke-linejoin="round">
-    <rect x="54" y="108" width="124" height="92" rx="28"/>
-    <rect x="222" y="108" width="124" height="92" rx="28"/>
-    <path d="M178 137 Q200 122 222 137"/>
-    <path d="M54 128 L22 114"/><path d="M346 128 L378 114"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 720">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f5f2ed"/>
+      <stop offset="0.62" stop-color="#f5f2ed"/>
+      <stop offset="1" stop-color="#eae1d5"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#2dc4b8" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#2dc4b8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="arch" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d9cbbb"/>
+      <stop offset="1" stop-color="#cbb9a4"/>
+    </linearGradient>
+    <linearGradient id="plinth" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8ddd0"/>
+      <stop offset="1" stop-color="#d9cbbb"/>
+    </linearGradient>
+    <linearGradient id="lens" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".78"/>
+      <stop offset="0.5" stop-color="#e6f7f4" stop-opacity=".62"/>
+      <stop offset="1" stop-color="#2dc4b8" stop-opacity=".22"/>
+    </linearGradient>
+    <linearGradient id="frame" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#a99a88"/>
+      <stop offset="0.5" stop-color="#c9b8a2"/>
+      <stop offset="1" stop-color="#8d7e6d"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+    <filter id="shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#a99a88" flood-opacity=".28"/>
+    </filter>
+  </defs>
+
+  <rect width="960" height="720" fill="url(#bg)"/>
+  <circle cx="760" cy="180" r="250" fill="url(#glow)"/>
+  <circle cx="180" cy="150" r="120" fill="#d9cbbb" opacity=".28"/>
+
+  <path d="M150 720 V300 A330 330 0 0 1 810 300 V720Z" fill="url(#arch)" opacity=".42"/>
+  <path d="M205 720 V320 A275 275 0 0 1 755 320 V720Z" fill="none" stroke="#f5f2ed" stroke-width="2" opacity=".7"/>
+
+  <ellipse cx="480" cy="585" rx="300" ry="34" fill="#a99a88" opacity=".22" filter="url(#soft)"/>
+  <rect x="170" y="520" width="620" height="118" rx="22" fill="url(#plinth)" filter="url(#shadow)"/>
+  <rect x="170" y="520" width="620" height="14" rx="7" fill="#f5f2ed" opacity=".75"/>
+
+  <!-- Second pair, softly behind -->
+  <g opacity=".55" transform="translate(58,-62) scale(.86)">
+    <rect x="250" y="285" width="195" height="132" rx="52" fill="#d9cbbb" stroke="#a99a88" stroke-width="10"/>
+    <rect x="515" y="285" width="195" height="132" rx="52" fill="#d9cbbb" stroke="#a99a88" stroke-width="10"/>
+    <path d="M445 340 Q480 320 515 340" fill="none" stroke="#a99a88" stroke-width="10" stroke-linecap="round"/>
   </g>
-  <g fill="#2dc4b8"><circle cx="54" cy="128" r="5"/><circle cx="346" cy="128" r="5"/></g>
-  <path d="M120 118 Q150 108 176 120" fill="none" stroke="#ffffff" stroke-width="5" opacity=".85" stroke-linecap="round"/>
+
+  <!-- Foreground modern eyeglasses -->
+  <g filter="url(#shadow)">
+    <path d="M232 372 L152 342" fill="none" stroke="url(#frame)" stroke-width="12" stroke-linecap="round"/>
+    <path d="M728 372 L808 342" fill="none" stroke="url(#frame)" stroke-width="12" stroke-linecap="round"/>
+    <path d="M158 340 L146 336" stroke="#2dc4b8" stroke-width="12" stroke-linecap="round"/>
+    <path d="M802 340 L814 336" stroke="#2dc4b8" stroke-width="12" stroke-linecap="round"/>
+
+    <rect x="232" y="300" width="212" height="142" rx="56" fill="url(#lens)" stroke="url(#frame)" stroke-width="13"/>
+    <rect x="516" y="300" width="212" height="142" rx="56" fill="url(#lens)" stroke="url(#frame)" stroke-width="13"/>
+    <path d="M444 352 Q480 328 516 352" fill="none" stroke="url(#frame)" stroke-width="13" stroke-linecap="round"/>
+
+    <path d="M262 410 L330 316" stroke="#ffffff" stroke-width="10" opacity=".55" stroke-linecap="round"/>
+    <path d="M546 410 L614 316" stroke="#ffffff" stroke-width="10" opacity=".55" stroke-linecap="round"/>
+    <path d="M252 324 Q300 306 356 310" fill="none" stroke="#2dc4b8" stroke-width="4" opacity=".75" stroke-linecap="round"/>
+    <path d="M536 324 Q584 306 640 310" fill="none" stroke="#2dc4B8" stroke-width="4" opacity=".75" stroke-linecap="round"/>
+  </g>
+
+  <circle cx="730" cy="200" r="26" fill="none" stroke="#2dc4b8" stroke-width="3" opacity=".7"/>
+  <circle cx="230" cy="205" r="9" fill="#2dc4b8" opacity=".7"/>
+  <path d="M738 118 H836" stroke="#a99a88" stroke-width="2" opacity=".55"/>
+  <path d="M120 470 H178" stroke="#a99a88" stroke-width="2" opacity=".45"/>
 </svg>

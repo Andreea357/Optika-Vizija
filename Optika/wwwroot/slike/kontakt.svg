@@ -1,9 +1,70 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
-  <rect width="400" height="300" fill="#f5f2ed"/>
-  <circle cx="200" cy="145" r="92" fill="#d9cbbb"/>
-  <circle cx="200" cy="145" r="72" fill="#ffffff" stroke="#2dc4b8" stroke-width="5"/>
-  <ellipse cx="176" cy="118" rx="28" ry="16" fill="#d9cbbb" transform="rotate(-25 176 118)"/>
-  <path d="M200 73 C222 105 236 124 236 148 C236 174 220 190 200 190 C180 190 164 174 164 148 C164 124 178 105 200 73Z" fill="#e6f7f4"/>
-  <circle cx="314" cy="78" r="18" fill="#e6f7f4" stroke="#2dc4b8" stroke-width="3"/>
-  <circle cx="86" cy="210" r="12" fill="#e6f7f4" stroke="#2dc4b8" stroke-width="3"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 720">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f5f2ed"/>
+      <stop offset="1" stop-color="#eae1d5"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#2dc4b8" stop-opacity=".36"/>
+      <stop offset="1" stop-color="#2dc4b8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="arch" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e3d6c6"/>
+      <stop offset="1" stop-color="#d9cbbb"/>
+    </linearGradient>
+    <linearGradient id="case" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e8ded2"/>
+    </linearGradient>
+    <radialGradient id="lens" cx="35%" cy="30%" r="65%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".92"/>
+      <stop offset="0.5" stop-color="#e6f7f4" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#2dc4b8" stop-opacity=".55"/>
+    </radialGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="22"/></filter>
+    <filter id="shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="16" stdDeviation="15" flood-color="#a99a88" flood-opacity=".28"/>
+    </filter>
+  </defs>
+
+  <rect width="960" height="720" fill="url(#bg)"/>
+  <circle cx="730" cy="190" r="250" fill="url(#glow)"/>
+  <path d="M180 720 V290 A300 300 0 0 1 780 290 V720Z" fill="url(#arch)" opacity=".4"/>
+  <path d="M230 720 V310 A250 250 0 0 1 730 310 V720Z" fill="none" stroke="#f5f2ed" stroke-width="2" opacity=".7"/>
+
+  <ellipse cx="480" cy="588" rx="290" ry="32" fill="#a99a88" opacity=".22" filter="url(#soft)"/>
+  <rect x="160" y="520" width="640" height="118" rx="22" fill="url(#arch)" filter="url(#shadow)"/>
+  <rect x="160" y="520" width="640" height="14" rx="7" fill="#f5f2ed" opacity=".75"/>
+
+  <!-- Blister pack, softly behind -->
+  <g transform="rotate(-10 290 380)" filter="url(#shadow)">
+    <rect x="196" y="268" width="180" height="228" rx="24" fill="url(#case)" stroke="#a99a88" stroke-width="4"/>
+    <rect x="214" y="286" width="144" height="192" rx="18" fill="none" stroke="#d9cbbb" stroke-width="3"/>
+    <circle cx="286" cy="348" r="44" fill="#e6f7f4" stroke="#2dc4b8" stroke-width="5"/>
+    <circle cx="286" cy="348" r="28" fill="url(#lens)"/>
+    <circle cx="286" cy="442" r="44" fill="#e6f7f4" stroke="#a99a88" stroke-width="4"/>
+    <circle cx="286" cy="442" r="28" fill="url(#lens)"/>
+  </g>
+
+  <!-- Open contact lens case -->
+  <g filter="url(#shadow)">
+    <rect x="446" y="364" width="220" height="132" rx="34" fill="url(#case)" stroke="#a99a88" stroke-width="5"/>
+    <ellipse cx="506" cy="430" rx="42" ry="40" fill="#f5f2ed" stroke="#d9cbbb" stroke-width="4"/>
+    <ellipse cx="506" cy="430" rx="28" ry="26" fill="#e6f7f4" stroke="#2dc4b8" stroke-width="4"/>
+    <ellipse cx="606" cy="430" rx="42" ry="40" fill="#f5f2ed" stroke="#d9cbbb" stroke-width="4"/>
+    <ellipse cx="606" cy="430" rx="28" ry="26" fill="url(#lens)" stroke="#2dc4b8" stroke-width="3"/>
+    <rect x="446" y="348" width="220" height="26" rx="13" fill="#2dc4b8" opacity=".85"/>
+  </g>
+
+  <!-- Glass dish with a translucent lens -->
+  <g filter="url(#shadow)">
+    <ellipse cx="752" cy="458" rx="86" ry="30" fill="#ffffff" opacity=".65" stroke="#a99a88" stroke-width="4"/>
+    <ellipse cx="752" cy="452" rx="66" ry="22" fill="#e6f7f4" opacity=".65"/>
+    <ellipse cx="752" cy="450" rx="34" ry="13" fill="url(#lens)" stroke="#2dc4b8" stroke-width="3"/>
+    <path d="M724 442 Q738 436 756 438" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+  </g>
+
+  <circle cx="196" cy="200" r="9" fill="#2dc4b8" opacity=".7"/>
+  <circle cx="760" cy="210" r="18" fill="none" stroke="#2dc4b8" stroke-width="3" opacity=".65"/>
+  <path d="M140 488 H196" stroke="#a99a88" stroke-width="2" opacity=".5"/>
 </svg>
