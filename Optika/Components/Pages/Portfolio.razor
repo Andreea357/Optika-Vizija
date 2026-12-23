@@ -1,0 +1,134 @@
+@page "/portfolio"
+@inject CatalogService Catalog
+
+<PageTitle>Portfolio - Optika Vizija</PageTitle>
+
+<section class="hero portfolio-hero">
+    <div class="container hero-inner">
+        <div class="hero-copy">
+            <span class="eyebrow">O NAMA</span>
+            <h1>Optika Vizija.<br />Vaš pogled, naša briga.</h1>
+            <p>Optika Vizija je mjesto gdje stil i jasnoća vida idu zajedno. Nudimo pažljivo odabrane dioptrijske i sunčane okvire, kontaktna sočiva i dodatke — uz jednostavnu online porudžbinu i dostavu širom Bosne i Hercegovine.</p>
+            <div class="hero-actions">
+                <a class="btn" href="/katalog">Pogledaj ponudu</a>
+                <a class="btn btn-outline" href="/dostava-i-placanje">Dostava i plaćanje</a>
+            </div>
+        </div>
+        <div class="hero-visual">
+            <img src="/slike/naocare-zlato.svg" alt="Naočare Optika Vizija" />
+        </div>
+    </div>
+</section>
+
+<section class="container page-section">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">ŠTA NUDIMO</span>
+            <h2>Naša ponuda</h2>
+        </div>
+        <a class="text-link" href="/katalog">Otvori katalog →</a>
+    </div>
+
+    <div class="category-grid">
+        @foreach (var category in categories)
+        {
+            <a class="category-card" href="/katalog?kategorija=@category.Slug">
+                <img src="/slike/@CategoryImage(category.Slug)" alt="@category.Name" />
+                <h3>@category.Name</h3>
+                <p>@category.Description</p>
+            </a>
+        }
+    </div>
+</section>
+
+<section class="benefits">
+    <div class="container">
+        <div class="section-heading centered-heading">
+            <div>
+                <span class="eyebrow">ZAŠTO MI</span>
+                <h2>Zašto Optika Vizija</h2>
+            </div>
+        </div>
+        <div class="benefits-grid">
+            <div class="benefit"><span class="benefit-icon">👓</span><h3>Pažljivo odabrana ponuda</h3><p>Okviri, sočiva i dodaci birani za svakodnevnu udobnost i moderan izgled.</p></div>
+            <div class="benefit"><span class="benefit-icon">🚚</span><h3>Dostava širom BiH</h3><p>Porudžbinu dostavljamo na vašu adresu, brzo i pouzdano.</p></div>
+            <div class="benefit"><span class="benefit-icon">💵</span><h3>Plaćanje pouzećem</h3><p>Platite tek kada preuzmete pošiljku — jednostavno i sigurno.</p></div>
+        </div>
+    </div>
+</section>
+
+<section class="container page-section">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">IZDVOJENO</span>
+            <h2>Stil za svaki pogled</h2>
+        </div>
+    </div>
+
+    <div class="portfolio-showcase">
+        <figure class="showcase-card showcase-wide">
+            <img src="/slike/naocare.svg" alt="Dioptrijski okviri" />
+            <figcaption>
+                <strong>Dioptrijski okviri</strong>
+                <span>Klasični i moderni modeli za svaki stil.</span>
+            </figcaption>
+        </figure>
+        <figure class="showcase-card">
+            <img src="/slike/sunce.svg" alt="Sunčane naočare" />
+            <figcaption>
+                <strong>Sunčane naočare</strong>
+                <span>Zaštita i stil u jednom.</span>
+            </figcaption>
+        </figure>
+        <figure class="showcase-card">
+            <img src="/slike/kontakt.svg" alt="Kontaktna sočiva" />
+            <figcaption>
+                <strong>Kontaktna sočiva</strong>
+                <span>Udobnost tokom cijelog dana.</span>
+            </figcaption>
+        </figure>
+        <figure class="showcase-card">
+            <img src="/slike/dodaci.svg" alt="Dodaci za naočare" />
+            <figcaption>
+                <strong>Dodaci</strong>
+                <span>Sve za njegu vaših naočala i sočiva.</span>
+            </figcaption>
+        </figure>
+    </div>
+</section>
+
+<section class="container page-section portfolio-contact">
+    <div class="contact-card">
+        <div>
+            <span class="eyebrow">KONTAKT</span>
+            <h2>Tu smo za vas</h2>
+            <p>Imate pitanje ili trebate pomoć pri odabiru? Javite nam se ili posjetite našu radnju.</p>
+            <div class="contact-lines">
+                <p><strong>Telefon:</strong> <a href="tel:+38766452596">+387 66 452 596</a></p>
+                <p><strong>Lokacija:</strong> Bosna i Hercegovina</p>
+                <p><strong>Radno vrijeme:</strong> Ponedjeljak–Petak: 08–13h, 18–20h · Subota: 09–13h</p>
+            </div>
+        </div>
+        <div class="contact-card-actions">
+            <a class="btn btn-large" href="/katalog">Poruči online</a>
+            <p class="muted">Dostava 10 KM širom BiH · Plaćanje pouzećem</p>
+        </div>
+    </div>
+</section>
+
+@code {
+    private List<Category> categories = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await Catalog.GetCategoriesAsync();
+    }
+
+    private static string CategoryImage(string slug) => slug switch
+    {
+        "naocare" => "naocare.svg",
+        "sunčane-nacare" => "sunce.svg",
+        "kontaktna-sociva" => "kontakt.svg",
+        _ => "dodaci.svg"
+    };
+}
